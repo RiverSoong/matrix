@@ -1,0 +1,6 @@
+# gofmt and bash require LF line endings even when checked out on Windows.
+*.go text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf

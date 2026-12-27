@@ -216,6 +216,11 @@ func plistValue(plist, key string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+// shellQuote quotes a path for /bin/sh so helper scripts cannot be injected.
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'"
+}
+
 func darwinHelperScript(pid int, target, staged, backup, hint, staging string) string {
 	var b strings.Builder
 	b.WriteString("#!/bin/sh\n")

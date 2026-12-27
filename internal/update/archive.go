@@ -223,8 +223,3 @@ func extractTarGz(archive, dir string) ([]string, error) {
 	}
 	return files, nil
 }
-
-// shellQuote quotes a path for /bin/sh so helper scripts cannot be injected.
-func shellQuote(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'"
-}

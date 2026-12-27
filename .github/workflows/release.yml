@@ -45,7 +45,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ matrix.target }}
-          path: dist/*
+          # viva package --format dmg leaves an uncompressed Matrix.app beside
+          # the .dmg; only the archives belong in the release.
+          path: |
+            dist/*
+            !dist/Matrix.app
+            !dist/Matrix.app/**
 
   release:
     name: Publish release
@@ -60,7 +65,14 @@ jobs:
       # unpacking it, so the checksums must cover the exact bytes published here.
       - name: Generate checksums
         shell: bash
-        run: cd dist && sha256sum * > checksums.txt && cat checksums.txt
+        run: |
+          cd dist
+          for f in *; do
+            [ -f "$f" ] || continue
+            [ "$f" = checksums.txt ] && continue
+            sha256sum "$f"
+          done > checksums.txt
+          cat checksums.txt
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
