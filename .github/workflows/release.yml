@@ -7,20 +7,12 @@ on:
 permissions:
   contents: write
 
+# Platform packaging runs in sequence (macOS -> Linux -> Windows) so a failure
+# on the first platform stops the rest instead of burning three runners.
 jobs:
-  package:
-    name: Package (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            target: darwin
-          - os: ubuntu-latest
-            target: linux
-          - os: windows-latest
-            target: windows
+  package-darwin:
+    name: Package (macOS)
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -34,17 +26,10 @@ jobs:
         run: go install github.com/vivaui/viva/cmd/viva@v0.5.2-0.20261110194518-44039ad74ca4
       - name: Package
         shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          case "$TARGET" in
-            darwin)  viva package --target darwin --arch arm64 --format dmg --sign-identity - ;;
-            linux)   viva package --target linux --arch arm64 --format tar.gz && viva package --target linux --arch amd64 --format tar.gz ;;
-            windows) viva package --target windows --arch amd64 --format zip && viva package --target windows --arch arm64 --format zip ;;
-          esac
+        run: viva package --target darwin --arch arm64 --format dmg --sign-identity -
       - uses: actions/upload-artifact@v4
         with:
-          name: dist-${{ matrix.target }}
+          name: dist-darwin
           # viva package --format dmg leaves an uncompressed Matrix.app beside
           # the .dmg; only the archives belong in the release.
           path: |
@@ -52,9 +37,55 @@ jobs:
             !dist/Matrix.app
             !dist/Matrix.app/**
 
+  package-linux:
+    name: Package (Linux)
+    needs: package-darwin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Install Viva CLI
+        shell: bash
+        run: go install github.com/vivaui/viva/cmd/viva@v0.5.2-0.20261110194518-44039ad74ca4
+      - name: Package
+        shell: bash
+        run: |
+          viva package --target linux --arch arm64 --format tar.gz
+          viva package --target linux --arch amd64 --format tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux
+          path: dist/*
+
+  package-windows:
+    name: Package (Windows)
+    needs: package-linux
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Install Viva CLI
+        shell: bash
+        run: go install github.com/vivaui/viva/cmd/viva@v0.5.2-0.20261110194518-44039ad74ca4
+      - name: Package
+        shell: bash
+        run: |
+          viva package --target windows --arch amd64 --format zip
+          viva package --target windows --arch arm64 --format zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows
+          path: dist/*
+
   release:
     name: Publish release
-    needs: package
+    needs: package-windows
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
