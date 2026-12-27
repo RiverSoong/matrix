@@ -31,6 +31,20 @@ func openNewTask(d *pageDriver) {
 	d.repaint()
 }
 
+// closeEditorDrawer clicks the drawer's close icon, refreshing its hit bounds
+// between attempts so a click landing during the 450ms slide-in still counts.
+func closeEditorDrawer(d *pageDriver) {
+	d.t.Helper()
+	for attempt := 0; attempt < 3; attempt++ {
+		d.click("Close drawer")
+		d.repaint()
+		if !d.hasLabel("新建任务") && !d.hasLabel("编辑任务") {
+			return
+		}
+	}
+	d.t.Fatal("the close icon should dismiss the editor drawer")
+}
+
 func mockAIEndpoint(t *testing.T, quadrant int, reason string) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -708,11 +722,7 @@ func TestEditorDrawerDismissWithoutCancel(t *testing.T) {
 	if !d.hasLabel("新建任务") || d.has("取消") {
 		t.Fatal("editor drawer should open without a Cancel button")
 	}
-	d.click("Close drawer")
-	d.repaint()
-	if d.hasLabel("新建任务") {
-		t.Fatal("the close icon should dismiss the editor drawer")
-	}
+	closeEditorDrawer(d)
 	openNewTask(d)
 	d.repaint()
 	if err := d.driver.Click(100, 300); err != nil {
@@ -908,10 +918,13 @@ func TestAISuggestionUsesUILanguage(t *testing.T) {
 		t.Fatal("timed out waiting for Chinese request")
 	}
 
-	d.click("Close drawer")
-	d.repaint()
+	closeEditorDrawer(d)
 	d.click("设置")
 	d.repaint()
+	if !d.has("En") {
+		d.scroll(-2000)
+		d.repaint()
+	}
 	d.click("En")
 	d.repaint()
 	d.click("Board")

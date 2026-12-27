@@ -585,8 +585,12 @@ func TestLegacyTimestampMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Due == nil || got.Due.Format("2006-01-02") != "2026-12-30" {
-		t.Fatalf("migrated due date = %v, want calendar day 2026-12-30", got.Due)
+	// Legacy "2026-12-30T00:00:00+08:00" is the same instant as
+	// 2026-12-29T16:00:00Z; migration normalizes to UTC, so compare instants
+	// rather than a local calendar day that depends on the runner's TZ.
+	wantDue := time.Date(2026, 12, 29, 16, 0, 0, 0, time.UTC)
+	if got.Due == nil || !got.Due.Equal(wantDue) {
+		t.Fatalf("migrated due date = %v, want %v", got.Due, wantDue)
 	}
 	claimed, err := s.ClaimDue(time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC))
 	if err != nil || len(claimed) != 1 {
