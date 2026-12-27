@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh" data-lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Matrix · 艾森豪威尔矩阵任务管理</title>
+  <meta id="meta-desc" name="description" content="本地优先的艾森豪威尔矩阵桌面任务管理器：四象限看板、保存时 AI 分类、实时负载与 MCP/Agent Skill，开源 MIT。" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top" aria-label="Matrix">
+        <img src="favicon.svg" alt="" />
+        <span>Matrix</span>
+      </a>
+      <nav class="navlinks" aria-label="Sections">
+        <a href="#philosophy" data-zh="使用理念" data-en="Philosophy">使用理念</a>
+        <a href="#features" data-zh="功能" data-en="Features">功能</a>
+        <a href="#ai" data-zh="AI 与 Agent" data-en="AI &amp; Agents">AI 与 Agent</a>
+        <a href="#faq" data-zh="常见疑问" data-en="FAQ">常见疑问</a>
+        <a href="#download" data-zh="下载" data-en="Download">下载</a>
+      </nav>
+      <div class="nav-actions">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" data-lang-set="zh" class="active" aria-pressed="true">中</button>
+          <button type="button" data-lang-set="en" aria-pressed="false">EN</button>
+        </div>
+        <a class="btn btn-ghost-dark btn-sm" href="https://github.com/riversoong/matrix" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow" data-zh="本地优先 · 开源 · MIT" data-en="LOCAL-FIRST · OPEN SOURCE · MIT">本地优先 · 开源 · MIT</div>
+          <h1>
+            <span class="lang-zh">别让最响的事，<br />挤掉<span class="soft">最重要</span>的事。</span>
+            <span class="lang-en">Stop the loudest task from<br />crowding out the <span class="soft">most important</span> one.</span>
+          </h1>
+          <p class="hero-sub lang-zh">Matrix 是一款用 Go + Viva 编写的本地桌面艾森豪威尔矩阵任务管理器。它把「该不该做、是不是现在做、要不要经我的手」拆成三个决策，支持图形界面与 MCP 双入口操作同一份数据。</p>
+          <p class="hero-sub lang-en">Matrix is a local desktop Eisenhower Matrix task manager built with Go + Viva. It separates three decisions — whether to do it, whether now, and whether it must pass through your hands — with both a GUI and an MCP interface over the same data.</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#download" data-zh="下载 Matrix" data-en="Download Matrix">下载 Matrix</a>
+            <a class="btn btn-ghost" href="#philosophy" data-zh="了解使用理念" data-en="Explore the philosophy">了解使用理念</a>
+          </div>
+          <div class="meta-row">
+            <span class="pill" data-zh="macOS · Linux · Windows" data-en="macOS · Linux · Windows">macOS · Linux · Windows</span>
+            <span class="pill" data-zh="SQLite 本地存储" data-en="Local SQLite storage">SQLite 本地存储</span>
+            <span class="pill" data-zh="可选 AI 分类" data-en="Optional AI classification">可选 AI 分类</span>
+            <span class="pill" data-zh="中英双语" data-en="Chinese / English">中英双语</span>
+          </div>
+        </div>
+
+        <div class="preview-shell" aria-hidden="true">
+          <div class="preview-bar">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="bar-label" data-zh="四象限看板" data-en="Four-quadrant board">四象限看板</span>
+          </div>
+          <div class="preview-board">
+            <div class="qcell q1">
+              <div class="qcell-head"><span data-zh="Q1 · 立即做" data-en="Q1 · Do it now">Q1 · 立即做</span><span>9★</span></div>
+              <div class="qtask"><span data-zh="修复线上支付失败" data-en="Fix production payment failures">修复线上支付失败</span><small data-zh="今天" data-en="Today">今天</small></div>
+              <div class="qtask"><span data-zh="回签合规死线" data-en="Sign off compliance deadline">回签合规死线</span><small data-zh="硬截止" data-en="Hard due">硬截止</small></div>
+            </div>
+            <div class="qcell q2">
+              <div class="qcell-head"><span data-zh="Q2 · 排期做" data-en="Q2 · Schedule it">Q2 · 排期做</span><span>8★</span></div>
+              <div class="qtask"><span data-zh="补齐核心链路自动化测试" data-en="Add core-path automated tests">补齐核心链路自动化测试</span><small data-zh="本迭代" data-en="This sprint">本迭代</small></div>
+              <div class="qtask"><span data-zh="架构演进与容量预案" data-en="Architecture &amp; capacity plan">架构演进与容量预案</span><small data-zh="无截止日" data-en="No due">无截止日</small></div>
+            </div>
+            <div class="qcell q3">
+              <div class="qcell-head"><span data-zh="Q3 · 授权做" data-en="Q3 · Delegate it">Q3 · 授权做</span><span>7★</span></div>
+              <div class="qtask"><span data-zh="临时帮人查环境" data-en="Ad-hoc env check for a teammate">临时帮人查环境</span><small>@owner</small></div>
+              <div class="qtask"><span data-zh="重复手工巡检报表" data-en="Repeated manual inspection report">重复手工巡检报表</span><small data-zh="批处理" data-en="Batch">批处理</small></div>
+            </div>
+            <div class="qcell q4">
+              <div class="qcell-head"><span data-zh="Q4 · 尽量不做" data-en="Q4 · Don't do it">Q4 · 尽量不做</span><span>3★</span></div>
+              <div class="qtask"><span data-zh="无议题例会" data-en="Meeting with no agenda">无议题例会</span><small data-zh="拒绝" data-en="Decline">拒绝</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="philosophy">
+      <div class="container">
+        <div class="section-head">
+          <div class="kicker" data-zh="比软件更重要的是使用理念" data-en="The philosophy matters more than the software">比软件更重要的是使用理念</div>
+          <h2 data-zh="四象限不是整理术，是精力取舍" data-en="Four quadrants are an attention decision, not a tidying ritual">四象限不是整理术，是精力取舍</h2>
+          <p class="lang-zh">先判「重要」，再判「紧急」。紧急只说明有迫近时限或正在造成损失；重要才说明它服务于核心目标、关键交付或不可逆风险。同一件事对主管和组员可以落在不同象限——矩阵始终以「我 / 此角色」为主。</p>
+          <p class="lang-en">Judge importance before urgency. Urgency only means a near deadline or ongoing loss; importance means it serves core goals, critical deliverables or irreversible risk. The same item can land in different quadrants for a lead and an IC — the matrix is always relative to me / this role.</p>
+        </div>
+
+        <div class="rule-strip">
+          <div class="rule"><strong data-zh="先判重要性，再判紧急性" data-en="Importance first, urgency second">先判重要性，再判紧急性</strong><span data-zh="被催只证明紧急，不证明重要。" data-en="Being chased proves urgency, not importance.">被催只证明紧急，不证明重要。</span></div>
+          <div class="rule"><strong data-zh="先说清「相对于谁」" data-en="State relative to whom">先说清「相对于谁」</strong><span data-zh="象限是个人 / 角色视角，不是团队派单板。" data-en="Quadrants are personal/role perspectives, not a dispatch board.">象限是个人 / 角色视角，不是团队派单板。</span></div>
+          <div class="rule"><strong data-zh="拿不准就问，或暂放 Q2" data-en="Ask, or park it in Q2">拿不准就问，或暂放 Q2</strong><span data-zh="绝不因措辞模糊默认丢进 Q4。" data-en="Never default ambiguous items to Q4.">绝不因措辞模糊默认丢进 Q4。</span></div>
+        </div>
+
+        <div class="quad-grid">
+          <article class="qcard q1">
+            <div class="qcard-tag">Q1 · <span data-zh="重要且紧急 · 危机" data-en="Important &amp; Urgent · Crises">重要且紧急 · 危机</span></div>
+            <h3 data-zh="立即做" data-en="Do it now">立即做</h3>
+            <p data-zh="现实损失正在发生或即将发生，只有动作能止血：线上故障、不可移动发布窗口、合规死线。" data-en="Real loss is happening or imminent; only action stops it: production incidents, immovable release windows, compliance deadlines.">现实损失正在发生或即将发生，只有动作能止血：线上故障、不可移动发布窗口、合规死线。</p>
+            <div class="misread" data-zh="常见误读：把 Q1 当常态。长期泡在 Q1 通常是缺少预防、承诺过载或被别人的紧急绑架。" data-en="Common misreading: treating Q1 as normal. Living there usually means no prevention, over-commitment, or being hijacked by others' urgency.">常见误读：把 Q1 当常态。长期泡在 Q1 通常是缺少预防、承诺过载或被别人的紧急绑架。</div>
+          </article>
+          <article class="qcard q2">
+            <div class="qcard-tag">Q2 · <span data-zh="重要不紧急 · 投资" data-en="Important, Not Urgent · Investment">重要不紧急 · 投资</span></div>
+            <h3 data-zh="排期做" data-en="Schedule it">排期做</h3>
+            <p data-zh="复利所在，也是唯一能主动减少未来 Q1 的象限：架构、自动化测试、学习、预防与能力建设。给它时间块和可验收的下一步产出，不伪造截止日期。" data-en="Where compounding returns live, and the only quadrant that actively reduces future Q1: architecture, tests, learning, prevention. Give it calendar blocks and a verifiable next output, never a fabricated due date.">复利所在，也是唯一能主动减少未来 Q1 的象限：架构、自动化测试、学习、预防与能力建设。给它时间块和可验收的下一步产出，不伪造截止日期。</p>
+            <div class="misread" data-zh="常见误读：当成「有空再说」的垃圾桶，或给每条都强加截止日把它批量变成 Q1。" data-en="Common misreading: using it as a someday dump, or fabricating deadlines that turn it into Q1.">常见误读：当成「有空再说」的垃圾桶，或给每条都强加截止日把它批量变成 Q1。</div>
+          </article>
+          <article class="qcard q3">
+            <div class="qcard-tag">Q3 · <span data-zh="紧急不重要 · 打扰" data-en="Urgent, Not Important · Interruptions">紧急不重要 · 打扰</span></div>
+            <h3 data-zh="授权做" data-en="Delegate it">授权做</h3>
+            <p data-zh="不让别人的急事占用自己的深度时间。五条出路：转给合适的人、自动化、限时批处理、协商降级、礼貌拒绝。不预设上下级；组员也有完整四象限，Q3 是向上与横向管理打断。" data-en="Keep someone else's urgency out of your deep-work time. Five exits: hand off, automate, time-box, negotiate a downgrade, or decline. No direct reports required; ICs have all four quadrants too, with Q3 as managing interruptions upward and sideways.">不让别人的急事占用自己的深度时间。五条出路：转给合适的人、自动化、限时批处理、协商降级、礼貌拒绝。不预设上下级；组员也有完整四象限，Q3 是向上与横向管理打断。</p>
+            <div class="misread" data-zh="常见误读：以为必须有下级才能授权，或甩锅而不写清验收标准、决策边界与唯一 owner。" data-en="Common misreading: assuming delegation needs direct reports, or dumping a task without acceptance criteria, decision boundaries and one owner.">常见误读：以为必须有下级才能授权，或甩锅而不写清验收标准、决策边界与唯一 owner。</div>
+          </article>
+          <article class="qcard q4">
+            <div class="qcard-tag">Q4 · <span data-zh="不紧急不重要 · 琐事" data-en="Neither · Trivia">不紧急不重要 · 琐事</span></div>
+            <h3 data-zh="尽量不做" data-en="Don't do it">尽量不做</h3>
+            <p data-zh="主动拒绝低价值消耗；低于约 15–30 分钟且不影响目标的小事合并批处理或直接自动化，删除比整理更诚实。回收站保留 30 天，让「不做」可逆。" data-en="Actively decline low-value consumption. Small items under ~15–30 minutes with no goal impact get batched or automated; deleting is more honest than reorganising. Trash keeps items 30 days so 'no' stays reversible.">主动拒绝低价值消耗；低于约 15–30 分钟且不影响目标的小事合并批处理或直接自动化，删除比整理更诚实。回收站保留 30 天，让「不做」可逆。</p>
+            <div class="misread" data-zh="常见误读：把「暂看不清价值」的任务当 Q4 丢弃；信息不足应问清或暂放 Q2 待确认。" data-en="Common misreading: discarding tasks whose value is merely unclear; ask or park them in Q2 as 'value to confirm'.">常见误读：把「暂看不清价值」的任务当 Q4 丢弃；信息不足应问清或暂放 Q2 待确认。</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="kicker" data-zh="功能" data-en="Features">功能</div>
+          <h2 data-zh="本地优先，界面与 Agent 共用同一份事实" data-en="Local-first, one source of truth for GUI and Agents">本地优先，界面与 Agent 共用同一份事实</h2>
+          <p class="lang-zh">纯 Go 驱动 SQLite（无需 CGO），数据与 API 密钥都留在本机；GUI、提醒与所有 MCP 子命令共享同一个数据库。</p>
+          <p class="lang-en">Pure-Go SQLite (no CGO) keeps tasks and API keys on your machine; the GUI, reminders and every MCP subcommand share one database.</p>
+        </div>
+        <div class="feat-grid">
+          <div class="feat"><div class="icon">▦</div><h3 data-zh="四象限看板与拖拽" data-en="Drag-and-drop board">四象限看板与拖拽</h3><p data-zh="独立滚动、拖拽换象限、双击标题原地编辑、右键菜单；勾选完成即记日期并从看板消失。" data-en="Independent scrolling, drag between quadrants, in-place title editing, context menu; checking done records the date and clears it from the board.">独立滚动、拖拽换象限、双击标题原地编辑、右键菜单；勾选完成即记日期并从看板消失。</p></div>
+          <div class="feat"><div class="icon">≡</div><h3 data-zh="列表、统计与布局" data-en="List, stats &amp; layouts">列表、统计与布局</h3><p data-zh="按象限分组与表头排序、完成率与近 7 天统计；宽松 / 紧凑 / 极简 / 自定义四种布局，明暗外观跟随系统或手动选择。" data-en="Quadrant grouping and column sorting, completion rate and 7-day stats; four layouts and system/light/dark appearance.">按象限分组与表头排序、完成率与近 7 天统计；宽松 / 紧凑 / 极简 / 自定义四种布局，明暗外观跟随系统或手动选择。</p></div>
+          <div class="feat"><div class="icon">#</div><h3 data-zh="标签与回收站" data-en="Tags &amp; trash">标签与回收站</h3><p data-zh="一次输入多个标签、重命名自动合并；软删除保留原任务与标签 30 天，删除 toast 支持撤销。" data-en="Multi-tag entry and duplicate-merging rename; soft delete keeps tasks and tags for 30 days with undo toasts.">一次输入多个标签、重命名自动合并；软删除保留原任务与标签 30 天，删除 toast 支持撤销。</p></div>
+          <div class="feat"><div class="icon">✦</div><h3 data-zh="保存时 AI 分类" data-en="Classify on save">保存时 AI 分类</h3><p data-zh="点「保存」的瞬间按角色上下文与实时负载建议象限、一个标签与建议截止日期；标签优先复用已有标签，每条任务都有建议日期，也可点底部「智能建议」预览后再采用，接口失败时按所选象限正常保存。" data-en="Pressing Save classifies the draft using role context and live workload, suggesting quadrant, one tag (existing tags preferred) and a due date for every task; preview via 'Smart suggest' in the footer, and failures still save into your chosen quadrant.">点「保存」的瞬间按角色上下文与实时负载建议象限、一个标签与建议截止日期；标签优先复用已有标签，每条任务都有建议日期，也可点底部「智能建议」预览后再采用，接口失败时按所选象限正常保存。</p></div>
+          <div class="feat"><div class="icon">★</div><h3 data-zh="10 星双评分" data-en="10-star dual scoring">10 星双评分</h3><p data-zh="象限置信度与归属匹配度是两个正交分数，综合推荐取两者较小值；低于 7★ 弱化采用并提示补全信息。" data-en="Quadrant confidence and owner fit are orthogonal; the overall recommendation is the smaller of the two, with low scores asking for more detail.">象限置信度与归属匹配度是两个正交分数，综合推荐取两者较小值；低于 7★ 弱化采用并提示补全信息。</p></div>
+          <div class="feat"><div class="icon">⌘</div><h3 data-zh="定制标题栏与独立设置页" data-en="Custom titlebar &amp; Settings page">定制标题栏与独立设置页</h3><p data-zh="视图标签、搜索与标签筛选合并进标题栏，⌘N / Ctrl+N 随时新建任务；语言、主题、配色、布局、AI 超时与 MCP 集中在独立设置页，并按截止日触发系统通知。" data-en="View tabs, search and tag filter live in a custom titlebar, with Cmd/Ctrl+N to create a task from anywhere; language, theme, palette, layout, AI timeout and MCP live on a dedicated Settings page, with due-date system notifications.">视图标签、搜索与标签筛选合并进标题栏，⌘N / Ctrl+N 随时新建任务；语言、主题、配色、布局、AI 超时与 MCP 集中在独立设置页，并按截止日触发系统通知。</p></div>
+          <div class="feat"><div class="icon">◧</div><h3 data-zh="七套配色与象限自定义" data-en="Seven palettes &amp; custom colours">七套配色与象限自定义</h3><p data-zh="配色与主题平级，经典、深海蓝、石墨黑、墨绿、琥珀棕、紫夜、晨白直接按色块点选；选自定义时原地展开四个 #RRGGBB 输入框，合法即生效，浅色标题自动切换深色文字。" data-en="Palette sits beside Theme: pick Classic, Deep Sea Blue, Graphite Black, Ink Green, Amber Brown, Purple Night or Morning White directly from swatches; Custom expands four inline #RRGGBB inputs that apply as you type, with automatic dark text on light bands.">配色与主题平级，经典、深海蓝、石墨黑、墨绿、琥珀棕、紫夜、晨白直接按色块点选；选自定义时原地展开四个 #RRGGBB 输入框，合法即生效，浅色标题自动切换深色文字。</p></div>
+          <div class="feat"><div class="icon">◫</div><h3 data-zh="本地优先，数据不出本机" data-en="Local-first by design">本地优先，数据不出本机</h3><p data-zh="纯 Go SQLite 免 CGO，任务、配置与 AI 密钥只存在本机；GUI、提醒与 MCP 子命令共用同一数据库，无需账号或云服务。" data-en="Pure-Go SQLite with no CGO keeps tasks, settings and AI keys on your machine; the GUI, reminders and MCP subcommands share one database with no account or cloud service.">纯 Go SQLite 免 CGO，任务、配置与 AI 密钥只存在本机；GUI、提醒与 MCP 子命令共用同一数据库，无需账号或云服务。</p></div>
+          <div class="feat"><div class="icon">◈</div><h3 data-zh="中英双语与跨平台" data-en="Bilingual &amp; cross-platform">中英双语与跨平台</h3><p data-zh="界面与文档均提供中英双语；支持 macOS、Linux 与 Windows 打包，源码以 MIT 协议开源。" data-en="Bilingual interface and documentation; packaged for macOS, Linux and Windows, with MIT-licensed source.">界面与文档均提供中英双语；支持 macOS、Linux 与 Windows 打包，源码以 MIT 协议开源。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ai">
+      <div class="container">
+        <div class="section-head">
+          <div class="kicker" data-zh="AI 设置页 · MCP · Agent Skill" data-en="AI SETTINGS · MCP · AGENT SKILL">AI 设置页 · MCP · Agent Skill</div>
+          <h2 data-zh="给桌面 AI 和外部 Agent 同一份上下文" data-en="One shared context for the desktop AI and external Agents">给桌面 AI 和外部 Agent 同一份上下文</h2>
+          <p class="lang-zh">在 AI 设置页维护多个 OpenAI 兼容接口、我的角色与团队、实时负载与推荐指数锚点；同时通过本机 MCP 暴露给外部 Agent，由 Skill 提供两轴判据与批量分类流程。</p>
+          <p class="lang-en">Manage multiple OpenAI-compatible endpoints, your role/team context, live workload and scoring anchors in the AI settings page. The same context is exposed over loopback MCP so external Agents follow the same criteria via the bilingual Skill.</p>
+        </div>
+        <div class="ai-grid">
+          <ol class="steps">
+            <li><strong data-zh="1. 配置接口与角色" data-en="1. Configure endpoints &amp; role">1. 配置接口与角色</strong><span data-zh="可接 Ollama 等本机服务，也可填任意 OpenAI 兼容云端接口；AI 超时默认 120 秒、可在 10–600 秒间调整，适配本地模型；密钥只存本机数据库，不写入源码或日志。" data-en="Use a local service such as Ollama or any OpenAI-compatible cloud endpoint; the AI timeout defaults to 120 s (adjustable 10–600 s) for slower local models, and keys stay in the local database, never in source or logs.">可接 Ollama 等本机服务，也可填任意 OpenAI 兼容云端接口；AI 超时默认 120 秒、可在 10–600 秒间调整，适配本地模型；密钥只存本机数据库，不写入源码或日志。</span></li>
+            <li><strong data-zh="2. 保存时自动分类" data-en="2. Automatic classification on Save">2. 保存时自动分类</strong><span data-zh="按任务标题、备注、角色上下文与每个人当前积压给出象限、一个标签、建议截止日期、@负责人与双评分；标签优先复用已有标签，低于 7★ 提示补全信息。" data-en="Uses title, notes, role context and each person's backlog to propose quadrant, a single tag, a due date, @owner and dual scores; existing tags are preferred, and below 7★ it asks for more detail.">按任务标题、备注、角色上下文与每个人当前积压给出象限、一个标签、建议截止日期、@负责人与双评分；标签优先复用已有标签，低于 7★ 提示补全信息。</span></li>
+            <li><strong data-zh="3. 外部 Agent 通过 MCP 协作" data-en="3. External Agents collaborate over MCP">3. 外部 Agent 通过 MCP 协作</strong><span data-zh="提供 10 个工具，matrix_overview 同时返回 ai_context 与 workload。Skill 负责批量分类、需求表回写与跨系统编排；矩阵是需求表的补充，不是替代。" data-en="Ten tools, with matrix_overview returning both ai_context and workload. The Skill handles batch classification, write-back and cross-system sync; the matrix complements a requirements list rather than replacing it.">提供 10 个工具，matrix_overview 同时返回 ai_context 与 workload。Skill 负责批量分类、需求表回写与跨系统编排；矩阵是需求表的补充，不是替代。</span></li>
+          </ol>
+          <div class="code-card">
+            <div class="code-head">matrix mcp · stdio / http://127.0.0.1:8765/mcp</div>
+            <pre><span class="c"># 作为 Agent 的本机 MCP server（与 GUI 共用数据库）</span>
+matrix mcp
+matrix mcp-http 127.0.0.1:8765
+<span class="c"># 局域网可选：自动生成随机 Bearer Token</span>
+matrix mcp-http --allow-remote 0.0.0.0:8765
+
+<span class="c"># 从源码构建与验证</span>
+git clone https://github.com/riversoong/matrix
+<span class="k">cd</span> matrix &amp;&amp; make check
+
+<span class="c"># 部分可用工具</span>
+<span class="s">matrix_overview</span> · <span class="s">list_tasks</span> · <span class="s">create_task</span>
+<span class="s">batch_create_tasks</span> · <span class="s">move_task</span> · <span class="s">set_task_done</span></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="kicker" data-zh="常见疑问，也是分类判据" data-en="Frequent questions, also classification rules">常见疑问，也是分类判据</div>
+          <h2 data-zh="这些边界决定工具是否真的好用" data-en="These boundaries decide whether the tool actually works">这些边界决定工具是否真的好用</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary><span class="lang-zh">「授权做」只面向团队吗？个人能用吗？</span><span class="lang-en">Is "Delegate it" only for teams? Can individuals use it?</span></summary>
+            <div class="answer lang-zh">不是。授权的本质是「不让别人的急事占用自己的深度时间」：转给合适的人、自动化、限时批处理、协商降级或礼貌拒绝，个人同样适用，不预设上下级。组员也有完整四个象限，Q3 是向上与横向管理打断，而不是只有三个象限。</div>
+            <div class="answer lang-en">No. Delegation means keeping someone else's urgency out of your deep-work time: hand it off, automate it, batch it in a fixed window, negotiate a downgrade, or decline politely. It applies to individuals and never assumes direct reports. ICs have all four quadrants; their Q3 is managing interruptions upward and sideways.</div>
+          </details>
+          <details>
+            <summary><span class="lang-zh">6 人研发组（4 研发 + 1 测试 + 1 运维）适合吗？矩阵是需求表的替代吗？</span><span class="lang-en">Does it fit a 6-person team? Does it replace a requirements list?</span></summary>
+            <div class="answer lang-zh">适合，但每人维护自己的矩阵，团队层用 @owner、职责上下文与实时负载做协调；测试与运维按各自职责和阻塞面套用同一套两轴。矩阵不是需求表的替代而是补充：需求表是完整可追溯的事实源，矩阵是以「我/此角色」为主的注意力决策层，导入时保留需求 ID、决策后回写，跨系统同步由外部 Agent + Skill/MCP 编排。</div>
+            <div class="answer lang-en">Yes, if each person maintains their own matrix and the team coordinates via @owner, role context and live workload; QA and ops apply the same axes using their own duties and blast radius. It complements rather than replaces a requirements list: the list is the traceable system of record, the matrix is a capacity-limited attention layer that preserves source IDs, writes decisions back, and leaves cross-system sync to an external Agent + Skill/MCP.</div>
+          </details>
+          <details>
+            <summary><span class="lang-zh">还有「投资」这个第五象限吗？只管大项目、不管琐事吗？</span><span class="lang-en">Is there a fifth "Investment" quadrant? Big projects only?</span></summary>
+            <div class="answer lang-zh">「立即做 / 排期做 / 授权做 / 尽量不做」是四个象限的动作策略；「投资」是 Q2 的本质解释（能力建设与预防），不是第五个象限。它是优先级与精力取舍工具，正确粒度是「值得单独做一次取舍判断的事」：低于约 15–30 分钟且不影响目标的小事合并批处理或自动化，但健康、学习、合同风险、值班同样适用。</div>
+            <div class="answer lang-en">"Do it / Schedule it / Delegate it / Don't do it" are the action strategies; "Investment" (capacity building and prevention) is the essence of Q2, not a fifth quadrant. It is a priority and attention-allocation tool: the right granularity is "worth a standalone decision", batching or automating sub-15–30-minute chores, while still applying to health, learning, contractual risk and on-call.</div>
+          </details>
+          <details>
+            <summary><span class="lang-zh">「人类偏向有明确交付日期的工作」怎么破？</span><span class="lang-en">How do you counter "humans gravitate to work with an explicit delivery date"?</span></summary>
+            <div class="answer lang-zh">有日期的事有终点与即时反馈，Q2 没有天然完工线，于是更重要的事反被挤掉，长期造成「Q2 空心化 → Q1 越来越多」。所以 due 只记录真实外部承诺，不是重要或紧急的证据；给 Q2 伪造截止日只会把它批量变成 Q1。正确做法是给 Q2 排时间块 + 可验收的下一步产出并周期复盘，默认按象限而非日期排序，团队为投资与预防预留固定容量。</div>
+            <div class="answer lang-en">Dated work has an endpoint and instant feedback while Q2 has no natural finish line, so the more important work loses and the Q1 death spiral follows. due records a real external commitment only, never evidence of importance or urgency, and fabricating deadlines just converts Q2 into Q1. Give Q2 calendar blocks plus a verifiable next output, order by quadrant rather than date, and reserve fixed team capacity for investment and prevention.</div>
+          </details>
+          <details>
+            <summary><span class="lang-zh">个人紧急和团队紧急冲突、资源不够怎么办？授权会无限传递吗？</span><span class="lang-en">What about conflicting urgency, insufficient capacity, and endless delegation chains?</span></summary>
+            <div class="answer lang-zh">优先级和可行性分开：团队 Q1 按「阻塞面 × 不可逆损失 × 承诺刚性」排序并显式排队。投入 10 只有 9 可短期倾斜并记下透支；投入 10 只有 3 是承诺问题，必须协商延期、缩范围或追加资源，不能靠标 Q1 制造「做得到」的假象。授权出去后对承接方需按其职责重判，一次授权落到唯一 owner，禁止链式转发。</div>
+            <div class="answer lang-en">Separate priority from feasibility: rank team Q1 by "blast radius × irreversible loss × commitment rigidity" and queue explicitly. Needing 10 with 9 allows short-term reallocation with the cost recorded; needing 10 with 3 is a commitment problem requiring renegotiation, not a Q1 label pretending it is doable. A delegated task is re-evaluated against the receiver's duties, lands on one owner, and must never be chained onward.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="container">
+        <div class="download-card">
+          <div>
+            <h2 data-zh="在你的机器上开始" data-en="Get started on your machine">在你的机器上开始</h2>
+            <p class="lang-zh">macOS / Linux / Windows 安装包与源码均在 GitHub。macOS 本地构建默认 ad-hoc 签名，正式分发请使用 Developer ID 签名与公证；如需继续开发，仓库内附中英双语 README、Skill 与完整测试。</p>
+            <p class="lang-en">Installers and source for macOS, Linux and Windows live on GitHub. Local macOS builds are ad-hoc signed; formal distribution needs Developer ID signing and notarization. Bilingual README, Skills and a full test suite are included in the repo.</p>
+            <div class="download-actions">
+              <a class="btn btn-primary" href="https://github.com/riversoong/matrix/releases" target="_blank" rel="noopener noreferrer" data-zh="查看 GitHub Releases" data-en="GitHub Releases">查看 GitHub Releases</a>
+              <a class="btn btn-ghost-dark" href="https://github.com/riversoong/matrix" target="_blank" rel="noopener noreferrer" data-zh="浏览源码" data-en="Browse source">浏览源码</a>
+              <a class="btn btn-ghost-dark" href="https://github.com/riversoong/matrix#readme" target="_blank" rel="noopener noreferrer" data-zh="阅读文档" data-en="Read the docs">阅读文档</a>
+            </div>
+          </div>
+          <img class="download-icon" src="favicon.svg" alt="Matrix app icon" width="136" height="136" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>© 2026 RiverSoong · <span data-zh="MIT 协议开源" data-en="Released under MIT">MIT 协议开源</span></div>
+      <div class="footer-links">
+        <a href="https://github.com/riversoong/matrix" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/riversoong/matrix/blob/main/README.zh.md" target="_blank" rel="noopener noreferrer" data-zh="中文 README" data-en="Chinese README">中文 README</a>
+        <a href="https://github.com/riversoong/matrix/blob/main/README.md" target="_blank" rel="noopener noreferrer" data-zh="English README" data-en="English README">English README</a>
+        <a href="https://github.com/riversoong/matrix/blob/main/.claude/skills/eisenhower-matrix-mcp/SKILL.md" target="_blank" rel="noopener noreferrer" data-zh="中文 Skill" data-en="Chinese Skill">中文 Skill</a>
+        <a href="https://github.com/riversoong/matrix/blob/main/.claude/skills/eisenhower-matrix-mcp/SKILL.en.md" target="_blank" rel="noopener noreferrer" data-zh="English Skill" data-en="English Skill">English Skill</a>
+      </div>
+    </div>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

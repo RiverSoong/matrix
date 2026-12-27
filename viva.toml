@@ -1,0 +1,14 @@
+[app]
+name = "Matrix"
+id = "io.github.riversoong.rskit.matrix"
+version = "0.1.0" # keep in sync with internal/version/version.go
+executable = "matrix"
+package = "./cmd/matrix"
+icon = "assets/logo.png"
+
+[build]
+out = "dist"
+
+[mac]
+category = "public.app-category.productivity"
+copyright = "© 2026 RiverSoong"

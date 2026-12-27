@@ -1,0 +1,58 @@
+# Go build and test artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.txt
+coverage.html
+*.prof
+go.work
+go.work.sum
+
+# Packaged apps and installers (source icons under assets/ are kept)
+/bin/
+/dist/
+/build/
+*.app/
+*.dmg
+*.pkg
+*.zip
+*.tar.gz
+*.deb
+*.rpm
+
+# Local SQLite databases (the app normally uses ~/.rskit/matrix/matrix.db)
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+.VolumeIcon.icns
+.apdisk
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.history/
+
+# Local environment overrides
+.env
+.env.local
+
+# Local development skills (kept locally, not published)
+/.claude/skills/building-with-viva/
+/.claude/skills/rs-kit-context/

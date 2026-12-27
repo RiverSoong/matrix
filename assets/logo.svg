@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Matrix app icon">
+  <title>Matrix — Eisenhower Matrix</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F1F4F9"/>
+    </linearGradient>
+    <linearGradient id="q1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F58173"/>
+      <stop offset="1" stop-color="#D95349"/>
+    </linearGradient>
+  </defs>
+
+  <!-- White launcher tile with a crisp edge -->
+  <rect width="128" height="128" rx="28" fill="url(#tile)"/>
+  <rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#DDE3EC" stroke-width="2"/>
+
+  <!-- One 2x2 matrix split by a white cross; colour softens with priority -->
+  <path d="M34 20 H57 Q61 20 61 24 V57 Q61 61 57 61 H24 Q20 61 20 57 V34 Q20 20 34 20 Z" fill="url(#q1)"/>
+  <path d="M71 20 H94 Q108 20 108 34 V57 Q108 61 104 61 H71 Q67 61 67 57 V24 Q67 20 71 20 Z" fill="#68A85C" fill-opacity="0.90"/>
+  <path d="M24 67 H57 Q61 67 61 71 V104 Q61 108 57 108 H34 Q20 108 20 94 V71 Q20 67 24 67 Z" fill="#E6A145" fill-opacity="0.78"/>
+  <path d="M71 67 H104 Q108 67 108 71 V94 Q108 108 94 108 H71 Q67 108 67 104 V71 Q67 67 71 67 Z" fill="#9AA7BA" fill-opacity="0.55"/>
+
+  <!-- Checkmark on "do first" -->
+  <path d="M29 40 L37 48 L52 32" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,47 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Package (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: darwin
+          - os: ubuntu-latest
+            target: linux
+          - os: windows-latest
+            target: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      # Pin the CLI to the same Viva version as go.mod so release artifacts are
+      # reproducible and cannot pick up an unreviewed upstream change.
+      - name: Install Viva CLI
+        shell: bash
+        run: go install github.com/vivaui/viva/cmd/viva@v0.5.2-0.20261110194518-44039ad74ca4
+      - name: Package
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          case "$TARGET" in
+            darwin)  viva package --target darwin --arch arm64 --format dmg --sign-identity - ;;
+            linux)   viva package --target linux --arch arm64 --format tar.gz && viva package --target linux --arch amd64 --format tar.gz ;;
+            windows) viva package --target windows --arch amd64 --format zip && viva package --target windows --arch arm64 --format zip ;;
+          esac
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
