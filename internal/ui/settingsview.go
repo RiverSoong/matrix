@@ -2,6 +2,7 @@ package ui
 
 import (
 	"github.com/riversoong/matrix/internal/i18n"
+	"github.com/riversoong/matrix/internal/update"
 	vivaui "github.com/vivaui/viva/ui"
 )
 
@@ -56,6 +57,7 @@ func (m *Model) settingsView(c vivaui.C) {
 				})
 				m.settingsSection(c, func() { m.aiSettingsSection(c) })
 				m.settingsSection(c, func() { m.mcpSettingsSection(c) })
+				m.settingsSection(c, func() { m.updateSettingsSection(c) })
 			})
 			vivaui.Spacer(c)
 		})
@@ -65,6 +67,19 @@ func (m *Model) settingsView(c vivaui.C) {
 func (m *Model) settingsSection(c vivaui.C, body func()) {
 	vivaui.Column(c).FillWidth().Radius(12).Pad(14).Gap(8).
 		Background(aiSectionBackground(c)).Children(body)
+}
+
+func (m *Model) updateSettingsSection(c vivaui.C) {
+	vivaui.Text(c, m.T(i18n.SettingsUpdate)).Bold()
+	vivaui.Switch(c, &m.autoUpdate, m.T(i18n.SettingsUpdate))
+	vivaui.Text(c, m.T(i18n.SettingsUpdateHint)).Muted()
+	vivaui.Row(c).Gap(8).Items(vivaui.Center).Children(func() {
+		vivaui.Text(c, m.T(i18n.SettingsUpdateCurrent)+" "+update.CurrentVersion()).Muted()
+		vivaui.Spacer(c)
+		if vivaui.Button(c, m.T(i18n.SettingsUpdateCheck)).Outline().Clicked() {
+			m.StartUpdateCheck(false)
+		}
+	})
 }
 
 func (m *Model) mcpSettingsSection(c vivaui.C) {

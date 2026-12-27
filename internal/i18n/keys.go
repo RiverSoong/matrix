@@ -239,6 +239,24 @@ const (
 	PaletteCustom
 	PaletteCustomChoice
 	ColorInvalid
+	// Automatic updates.
+	SettingsUpdate
+	SettingsUpdateHint
+	SettingsUpdateCurrent
+	SettingsUpdateCheck
+	SettingsUpdateChecking
+	SettingsUpdateUpToDate
+	SettingsUpdateAvailable
+	SettingsUpdateDownload
+	SettingsUpdateDownloading
+	SettingsUpdateInstalling
+	SettingsUpdateSkip
+	SettingsUpdateLater
+	SettingsUpdateError
+	SettingsUpdateInstallError
+	SettingsUpdateQuarantineHint
+	SettingsUpdateNotes
+	SettingsUpdateManualHint
 	// Errors.
 	ErrNoTitle
 	ErrBadDue

@@ -22,4 +22,7 @@ const (
 	KeyAIActiveProfile   = "ai_active_profile"
 	KeyAITimeoutSeconds  = "ai_timeout_seconds"
 	KeyAIContext         = "ai_context"
+	KeyAutoUpdate        = "auto_update"
+	KeyLastUpdateCheck   = "last_update_check"
+	KeyUpdateSkipped     = "update_skipped"
 )

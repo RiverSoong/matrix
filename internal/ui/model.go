@@ -10,6 +10,7 @@ import (
 	"github.com/riversoong/matrix/internal/i18n"
 	"github.com/riversoong/matrix/internal/model"
 	"github.com/riversoong/matrix/internal/store"
+	"github.com/riversoong/matrix/internal/update"
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/keymap"
@@ -205,6 +206,49 @@ type interactionState struct {
 	toaster  vivaui.Toaster
 }
 
+// updateStage is the current phase of the update dialog.
+type updateStage int
+
+const (
+	updateIdle updateStage = iota
+	updateChecking
+	updateFound
+	updateDownloading
+	updateInstalling
+	updateUpToDate
+	updateFailed
+	updateManualStep
+)
+
+// updateEvent is published by background update work and consumed on the UI
+// thread by pollUpdate, so UI fields never need a mutex.
+type updateEvent struct {
+	stage    updateStage
+	release  *update.Release
+	progress float32
+	err      string
+	manual   string
+}
+
+// updateState holds automatic update preferences, dialog state and progress.
+// Maintained by update.go.
+type updateState struct {
+	autoUpdate      bool
+	updateSkipped   string
+	updateCheckedAt time.Time
+	updateCfg       update.Config
+	updateEvents    chan updateEvent
+	updateInv       *app.Invalidator
+	updateQuit      func()
+	updateOpen      bool
+	updateManual    bool // the user asked for a check, so show up-to-date/errors
+	updateStage     updateStage
+	updateRelease   *update.Release
+	updateProgress  float32
+	updateError     string
+	updateManualMsg string
+}
+
 // Model is everything the window shows. It owns the repository, the language
 // and the current view; state is grouped into embedded sub-structs by concern
 // so each concern's owning file is easy to find, while call sites keep short
@@ -230,6 +274,7 @@ type Model struct {
 	editorState
 	taskDataState
 	interactionState
+	updateState
 }
 
 // NewModel builds a model backed by the repository at path. A path of ":memory:"
@@ -242,6 +287,7 @@ func NewModel(repo store.Repository) *Model {
 	m.lang = i18n.ZH
 	m.view = ViewBoard
 	m.dragMap = map[uint64]dragPayload{}
+	m.updateEvents = make(chan updateEvent, 32)
 	m.loadSettings()
 	m.refresh()
 	return m

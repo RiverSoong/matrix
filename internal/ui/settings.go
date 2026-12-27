@@ -14,6 +14,7 @@ import (
 	"github.com/riversoong/matrix/internal/i18n"
 	"github.com/riversoong/matrix/internal/mcp"
 	"github.com/riversoong/matrix/internal/model"
+	"github.com/riversoong/matrix/internal/update"
 	vivaui "github.com/vivaui/viva/ui"
 )
 
@@ -70,6 +71,21 @@ func (m *Model) loadSettings() {
 	m.showCompleted = true // completed tasks show by default until hidden
 	if v, _ := m.repo.Setting(settings.KeyListShowCompleted); v == "0" {
 		m.showCompleted = false
+	}
+	m.autoUpdate = true // check for updates on launch unless the user turns it off
+	if v, _ := m.repo.Setting(settings.KeyAutoUpdate); v == "0" {
+		m.autoUpdate = false
+	}
+	m.updateSkipped, _ = m.repo.Setting(settings.KeyUpdateSkipped)
+	if v, _ := m.repo.Setting(settings.KeyLastUpdateCheck); v != "" {
+		if unix, err := strconv.ParseInt(v, 10, 64); err == nil && unix > 0 {
+			m.updateCheckedAt = time.Unix(unix, 0)
+		}
+	}
+	if hint := update.TakePendingHint(); hint != "" {
+		m.updateManualMsg = hint
+		m.updateOpen = true
+		m.updateStage = updateManualStep
 	}
 	m.captureSettings()
 }
@@ -366,6 +382,7 @@ type appliedSettings struct {
 	listSort      ListSort
 	listSortDesc  bool
 	showCompleted bool
+	autoUpdate    bool
 }
 
 // captureSettings records the current state as already applied; called after
@@ -383,6 +400,7 @@ func (m *Model) captureSettings() {
 		listSort:      m.listSort,
 		listSortDesc:  m.listSortDesc,
 		showCompleted: m.showCompleted,
+		autoUpdate:    m.autoUpdate,
 	}
 }
 
@@ -482,6 +500,17 @@ var settingDescriptors = []settingDescriptor{
 		apply: func(m *Model) {
 			m.SetListShowCompleted(m.showCompleted)
 			m.applied.showCompleted = m.showCompleted
+		},
+	},
+	{
+		changed: func(m *Model) bool { return m.autoUpdate != m.applied.autoUpdate },
+		apply: func(m *Model) {
+			if m.autoUpdate {
+				m.persistSetting(settings.KeyAutoUpdate, "1")
+			} else {
+				m.persistSetting(settings.KeyAutoUpdate, "0")
+			}
+			m.applied.autoUpdate = m.autoUpdate
 		},
 	},
 }

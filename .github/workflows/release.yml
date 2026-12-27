@@ -42,6 +42,25 @@ jobs:
             linux)   viva package --target linux --arch arm64 --format tar.gz && viva package --target linux --arch amd64 --format tar.gz ;;
             windows) viva package --target windows --arch amd64 --format zip && viva package --target windows --arch arm64 --format zip ;;
           esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+
+  release:
+    name: Publish release
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      # The in-app updater verifies every download against this manifest before
+      # unpacking it, so the checksums must cover the exact bytes published here.
+      - name: Generate checksums
+        shell: bash
+        run: cd dist && sha256sum * > checksums.txt && cat checksums.txt
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*

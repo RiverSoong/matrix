@@ -2,6 +2,7 @@ package ui
 
 import (
 	"github.com/riversoong/matrix/internal/settings"
+	"os"
 	"sync"
 
 	"github.com/riversoong/matrix/internal/i18n"
@@ -22,6 +23,7 @@ func Run(title string, width, height int, m *Model) error {
 	theme := vivaui.LightTheme()
 	invalidator := new(app.Invalidator)
 	m.aiInvalidator = invalidator
+	m.updateInv = invalidator
 	syncAppearance(m.ThemeMode(), &theme, invalidator)
 	m.onThemeChange = func(mode ThemeMode) {
 		syncAppearance(mode, &theme, invalidator)
@@ -101,6 +103,12 @@ func Run(title string, width, height int, m *Model) error {
 			return err
 		}
 		window = w
+		m.updateQuit = application.Quit
+		// Headless layout tests and offline deployments must not make outbound
+		// requests on launch.
+		if os.Getenv("VIVA_HEADLESS") == "" && os.Getenv("MATRIX_DISABLE_AUTO_UPDATE") == "" {
+			m.StartUpdateCheck(true)
+		}
 		return nil
 	})
 }
@@ -132,6 +140,7 @@ func syncAppearance(mode ThemeMode, theme *vivaui.Theme, inv *app.Invalidator) {
 // model; a click or drop handled where the control is declared changes the model.
 func (m *Model) Page(c vivaui.C) {
 	m.narrowRows = c.Bounds().Width < narrowWindowWidth
+	m.pollUpdate()
 	m.syncSettings()
 	m.refresh()
 	if m.view != ViewBoard && m.inlineID != 0 {
@@ -162,6 +171,7 @@ func (m *Model) Page(c vivaui.C) {
 		}
 		m.editorDrawer(c)
 		m.aiConfigDrawer(c)
+		m.updateDialog(c)
 	})
 
 	// Toasts must be declared last so the Undo action can be handled after the
