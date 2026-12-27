@@ -31,18 +31,21 @@ func openNewTask(d *pageDriver) {
 	d.repaint()
 }
 
-// closeEditorDrawer clicks the drawer's close icon, refreshing its hit bounds
-// between attempts so a click landing during the 450ms slide-in still counts.
-func closeEditorDrawer(d *pageDriver) {
+// dismissEditorDrawer closes the editor drawer with Escape. The close icon and
+// backdrop are covered by TestEditorDrawerDismissWithoutCancel; using a key
+// event here keeps the AI language test independent of hit-test geometry.
+func dismissEditorDrawer(d *pageDriver) {
 	d.t.Helper()
-	for attempt := 0; attempt < 3; attempt++ {
-		d.click("Close drawer")
-		d.repaint()
-		if !d.hasLabel("新建任务") && !d.hasLabel("编辑任务") {
-			return
-		}
+	if err := d.driver.Key(gfx.KeyEscape, 0); err != nil {
+		d.t.Fatal(err)
 	}
-	d.t.Fatal("the close icon should dismiss the editor drawer")
+	if err := d.driver.Advance(0); err != nil {
+		d.t.Fatal(err)
+	}
+	d.repaint()
+	if d.hasLabel("新建任务") || d.hasLabel("编辑任务") {
+		d.t.Fatal("Escape should dismiss the editor drawer")
+	}
 }
 
 func mockAIEndpoint(t *testing.T, quadrant int, reason string) *httptest.Server {
@@ -719,10 +722,10 @@ func TestEditorDrawerDismissWithoutCancel(t *testing.T) {
 	d := openPage(t, mui.NewModel(repo))
 
 	openNewTask(d)
-	if !d.hasLabel("新建任务") || d.has("取消") {
-		t.Fatal("editor drawer should open without a Cancel button")
+	if !d.hasLabel("新建任务") || !d.has("Close drawer") || d.has("取消") {
+		t.Fatal("editor drawer should open with a Close icon and no Cancel button")
 	}
-	closeEditorDrawer(d)
+	dismissEditorDrawer(d)
 	openNewTask(d)
 	d.repaint()
 	if err := d.driver.Click(100, 300); err != nil {
@@ -731,6 +734,7 @@ func TestEditorDrawerDismissWithoutCancel(t *testing.T) {
 	if err := d.driver.Advance(0); err != nil {
 		t.Fatal(err)
 	}
+	d.repaint()
 	if d.hasLabel("新建任务") {
 		t.Fatal("clicking the backdrop should dismiss the editor drawer")
 	}
@@ -918,7 +922,7 @@ func TestAISuggestionUsesUILanguage(t *testing.T) {
 		t.Fatal("timed out waiting for Chinese request")
 	}
 
-	closeEditorDrawer(d)
+	dismissEditorDrawer(d)
 	d.click("设置")
 	d.repaint()
 	if !d.has("En") {

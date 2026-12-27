@@ -16,10 +16,21 @@ import (
 	_ "modernc.org/sqlite"
 )
 
+// setTestHome isolates every platform's home/config lookup inside home. On
+// Windows os.UserHomeDir reads USERPROFILE and os.UserConfigDir reads APPDATA,
+// ignoring HOME and XDG_CONFIG_HOME.
+func setTestHome(t *testing.T, home string) {
+	t.Helper()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
+	t.Setenv("LOCALAPPDATA", filepath.Join(home, "AppData", "Local"))
+}
+
 func TestDatabasePathAndLegacyMigration(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", "")
+	setTestHome(t, home)
 
 	dst, err := databasePath()
 	if err != nil {
@@ -84,7 +95,7 @@ func TestDatabasePathAndLegacyMigration(t *testing.T) {
 func TestDatabasePathRejectsSymlinkEscape(t *testing.T) {
 	home := t.TempDir()
 	outside := t.TempDir()
-	t.Setenv("HOME", home)
+	setTestHome(t, home)
 	if err := os.MkdirAll(filepath.Join(home, ".rskit"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -207,8 +218,7 @@ func TestLogMCPListeningWithoutToken(t *testing.T) {
 
 func TestOpenRepoAndTrashExpiry(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", "")
+	setTestHome(t, home)
 
 	dbPath, err := databasePath()
 	if err != nil {
@@ -256,8 +266,7 @@ func TestOpenRepoAndTrashExpiry(t *testing.T) {
 
 func TestRunMCPStdio(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", "")
+	setTestHome(t, home)
 
 	inR, inW, err := os.Pipe()
 	if err != nil {
