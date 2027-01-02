@@ -61,5 +61,5 @@ func bearerMatches(header, token string) bool {
 	return subtle.ConstantTimeCompare([]byte(provided), []byte(token)) == 1
 }
 
-// ErrTokenRequired is returned when remote access is attempted without a token.
-var ErrTokenRequired = errors.New("mcp: token required for non-loopback access")
+// ErrTokenRequired is returned when an access that requires a token has none.
+var ErrTokenRequired = errors.New("mcp: bearer token required")

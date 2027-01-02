@@ -170,7 +170,8 @@
             <pre><span class="c"># 作为 Agent 的本机 MCP server（与 GUI 共用数据库）</span>
 matrix mcp
 matrix mcp-http 127.0.0.1:8765
-<span class="c"># 局域网可选：自动生成随机 Bearer Token</span>
+<span class="c"># 本机默认免令牌；可选开启本机令牌 / 局域网访问</span>
+matrix mcp-http --local-token
 matrix mcp-http --allow-remote 0.0.0.0:8765
 
 <span class="c"># 从源码构建与验证</span>

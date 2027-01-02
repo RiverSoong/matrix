@@ -40,7 +40,11 @@ func Run(title string, width, height int, m *Model) error {
 		if !m.MCPEnabled() {
 			return nil
 		}
-		stop, _, err := mcpServer.StartHTTPWithToken(m.mcpListenAddr(), m.mcpToken)
+		stop, _, err := mcpServer.StartHTTPWithOptions(mcp.HTTPOptions{
+			Addr:              m.mcpListenAddr(),
+			Token:             m.mcpToken,
+			RequireLocalToken: m.mcpLocalToken,
+		})
 		if err != nil {
 			return err
 		}

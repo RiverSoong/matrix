@@ -103,22 +103,42 @@ func isLoopback(host string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
+// HTTPOptions configures the Streamable HTTP listener. RequireLocalToken
+// decides whether loopback clients also need the Bearer token; non-loopback
+// clients always do.
+type HTTPOptions struct {
+	Addr              string
+	Token             string
+	RequireLocalToken bool
+}
+
 // StartHTTP listens on addr (e.g. 127.0.0.1:8765) and serves /mcp until the
 // returned stop function is called. It reports the actual bound URL.
 func (s *Server) StartHTTP(addr string) (stop func(), url string, err error) {
-	return s.StartHTTPWithToken(addr, "")
+	return s.StartHTTPWithOptions(HTTPOptions{Addr: addr})
 }
 
-// StartHTTPWithToken serves /mcp with optional Bearer token authentication.
-// When token is empty, non-loopback connections are refused; when set, every
-// request must present "Authorization: Bearer <token>".
+// StartHTTPWithToken serves /mcp with Bearer authentication on non-loopback
+// connections while leaving loopback open.
 func (s *Server) StartHTTPWithToken(addr, token string) (stop func(), url string, err error) {
-	ln, err := net.Listen("tcp", addr)
+	return s.StartHTTPWithOptions(HTTPOptions{Addr: addr, Token: token})
+}
+
+// StartHTTPWithOptions serves /mcp according to opts. Non-loopback connections
+// are refused when Token is empty and otherwise require
+// "Authorization: Bearer <token>". Loopback connections require the token only
+// when RequireLocalToken is set.
+func (s *Server) StartHTTPWithOptions(opts HTTPOptions) (stop func(), url string, err error) {
+	ln, err := net.Listen("tcp", opts.Addr)
 	if err != nil {
 		return nil, "", err
 	}
 	mux := http.NewServeMux()
-	mux.Handle("/mcp", tokenGuard{next: s, token: token})
+	mux.Handle("/mcp", tokenGuard{
+		next:              s,
+		token:             opts.Token,
+		requireLocalToken: opts.RequireLocalToken,
+	})
 	srv := &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
@@ -134,22 +154,27 @@ func (s *Server) StartHTTPWithToken(addr, token string) (stop func(), url string
 	return stop, "http://" + ln.Addr().String() + "/mcp", nil
 }
 
-// tokenGuard enforces Bearer authentication and the no-token loopback boundary.
+// tokenGuard enforces Bearer authentication for LAN access, and optionally for
+// loopback access when the user has enabled "require token on this machine".
 type tokenGuard struct {
-	next  http.Handler
-	token string
+	next              http.Handler
+	token             string
+	requireLocalToken bool
 }
 
 func (g tokenGuard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	if g.token != "" {
-		if !bearerMatches(r.Header.Get("Authorization"), g.token) {
-			w.Header().Set("WWW-Authenticate", `Bearer realm="matrix-mcp"`)
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
-			return
-		}
-	} else if !localAddrLoopback(r) {
+	if localAddrLoopback(r) && !g.requireLocalToken {
+		g.next.ServeHTTP(w, r)
+		return
+	}
+	if g.token == "" {
 		http.Error(w, ErrTokenRequired.Error(), http.StatusForbidden)
+		return
+	}
+	if !bearerMatches(r.Header.Get("Authorization"), g.token) {
+		w.Header().Set("WWW-Authenticate", `Bearer realm="matrix-mcp"`)
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 	g.next.ServeHTTP(w, r)

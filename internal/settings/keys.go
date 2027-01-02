@@ -17,6 +17,7 @@ const (
 	KeyMCPRemote         = "mcp_remote"
 	KeyMCPPort           = "mcp_port"
 	KeyMCPToken          = "mcp_token"
+	KeyMCPLocalToken     = "mcp_local_token"
 	KeyAIEnabled         = "ai_enabled"
 	KeyAIProfiles        = "ai_profiles"
 	KeyAIActiveProfile   = "ai_active_profile"

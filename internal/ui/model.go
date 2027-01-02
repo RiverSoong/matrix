@@ -97,6 +97,7 @@ type appearanceState struct {
 type mcpState struct {
 	mcpEnabled      bool
 	mcpRemote       bool
+	mcpLocalToken   bool
 	mcpPort         int
 	mcpToken        string
 	mcpTokenDraft   string

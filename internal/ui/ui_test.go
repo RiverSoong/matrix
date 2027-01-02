@@ -599,8 +599,11 @@ func TestThemeModeAndSettingsPopover(t *testing.T) {
 	d.repaint()
 	d.scroll(600)
 	d.repaint()
-	if !d.hasLabel("http://127.0.0.1:8765/mcp") {
-		t.Fatal(`settings page is missing "http://127.0.0.1:8765/mcp"`)
+	if d.hasLabel("http://127.0.0.1:8765/mcp") {
+		t.Fatal("settings page should not expose the loopback address")
+	}
+	if !d.has("本机访问需要令牌：") {
+		t.Fatal(`settings page is missing "本机访问需要令牌："`)
 	}
 	d.scroll(-600)
 	d.repaint()

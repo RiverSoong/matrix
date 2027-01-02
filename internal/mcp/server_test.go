@@ -202,8 +202,16 @@ func TestTaskToolsLifecycle(t *testing.T) {
 // Tests drive it in-process so no test issues an outbound request to a
 // dynamically bound port.
 func mcpHandler(s *Server, token string) http.Handler {
+	return mcpHandlerWithOptions(s, HTTPOptions{Token: token})
+}
+
+func mcpHandlerWithOptions(s *Server, opts HTTPOptions) http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle("/mcp", tokenGuard{next: s, token: token})
+	mux.Handle("/mcp", tokenGuard{
+		next:              s,
+		token:             opts.Token,
+		requireLocalToken: opts.RequireLocalToken,
+	})
 	return mux
 }
 
@@ -350,7 +358,7 @@ func TestHTTPBodyLimitAndHeaders(t *testing.T) {
 	}
 }
 
-func TestHTTPTokenAuth(t *testing.T) {
+func TestHTTPLoopbackNeedsNoTokenByDefault(t *testing.T) {
 	token, err := GenerateToken()
 	if err != nil {
 		t.Fatal(err)
@@ -358,19 +366,88 @@ func TestHTTPTokenAuth(t *testing.T) {
 	h := mcpHandler(newServer(t), token)
 	body := `{"jsonrpc":"2.0","id":1,"method":"ping"}`
 
-	for _, auth := range []string{"", "Bearer wrong", "Basic " + token, "bearer"} {
+	// A persisted token (e.g. from a previous LAN-access session) must never
+	// block loopback clients while "require token for local access" is off.
+	for _, auth := range []string{"", "Bearer wrong", "Bearer " + token} {
 		headers := map[string]string{}
 		if auth != "" {
 			headers["Authorization"] = auth
 		}
 		rec := callMCP(t, h, httpCall{body: body, headers: headers})
-		if rec.Code != http.StatusUnauthorized {
-			t.Fatalf("auth=%q: status=%d, want 401", auth, rec.Code)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("loopback auth=%q: status=%d, want 200", auth, rec.Code)
 		}
 	}
-	rec := callMCP(t, h, httpCall{body: body, headers: map[string]string{"Authorization": "Bearer " + token}})
-	if rec.Code != http.StatusOK {
-		t.Fatalf("valid token: status=%d, want 200", rec.Code)
+}
+
+func TestHTTPLocalTokenToggle(t *testing.T) {
+	token, err := GenerateToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := `{"jsonrpc":"2.0","id":1,"method":"ping"}`
+	lanIP := "192.168.1.10"
+
+	for _, tc := range []struct {
+		name       string
+		opts       HTTPOptions
+		localIP    string
+		host       string
+		auth       string
+		wantStatus int
+	}{
+		{"local off no auth", HTTPOptions{Token: token}, "", "", "", http.StatusOK},
+		{"local off wrong auth", HTTPOptions{Token: token}, "", "", "Bearer wrong", http.StatusOK},
+		{"local on no auth", HTTPOptions{Token: token, RequireLocalToken: true}, "", "", "", http.StatusUnauthorized},
+		{"local on wrong auth", HTTPOptions{Token: token, RequireLocalToken: true}, "", "", "Bearer wrong", http.StatusUnauthorized},
+		{"local on valid auth", HTTPOptions{Token: token, RequireLocalToken: true}, "", "", "Bearer " + token, http.StatusOK},
+		{"local on missing token", HTTPOptions{RequireLocalToken: true}, "", "", "", http.StatusForbidden},
+		{"LAN local off no auth", HTTPOptions{Token: token}, lanIP, lanIP + ":8765", "", http.StatusUnauthorized},
+		{"LAN local on valid auth", HTTPOptions{Token: token, RequireLocalToken: true}, lanIP, lanIP + ":8765", "Bearer " + token, http.StatusOK},
+		{"LAN missing token", HTTPOptions{}, lanIP, lanIP + ":8765", "", http.StatusForbidden},
+	} {
+		headers := map[string]string{}
+		if tc.auth != "" {
+			headers["Authorization"] = tc.auth
+		}
+		rec := callMCP(t, mcpHandlerWithOptions(newServer(t), tc.opts), httpCall{
+			body:    body,
+			localIP: tc.localIP,
+			host:    tc.host,
+			headers: headers,
+		})
+		if rec.Code != tc.wantStatus {
+			t.Fatalf("%s: status=%d, want %d (body=%s)", tc.name, rec.Code, tc.wantStatus, rec.Body.String())
+		}
+	}
+}
+
+func TestHTTPLANRequiresValidToken(t *testing.T) {
+	token, err := GenerateToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := mcpHandler(newServer(t), token)
+	body := `{"jsonrpc":"2.0","id":1,"method":"ping"}`
+	lanIP := "192.168.1.10"
+
+	for _, tc := range []struct {
+		auth string
+		want int
+	}{
+		{"", http.StatusUnauthorized},
+		{"Bearer wrong", http.StatusUnauthorized},
+		{"Basic " + token, http.StatusUnauthorized},
+		{"Bearer " + token, http.StatusOK},
+	} {
+		headers := map[string]string{}
+		if tc.auth != "" {
+			headers["Authorization"] = tc.auth
+		}
+		rec := callMCP(t, h, httpCall{body: body, localIP: lanIP, host: lanIP + ":8765", headers: headers})
+		if rec.Code != tc.want {
+			t.Fatalf("LAN auth=%q: status=%d, want %d", tc.auth, rec.Code, tc.want)
+		}
 	}
 }
 

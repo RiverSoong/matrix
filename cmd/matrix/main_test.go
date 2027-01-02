@@ -173,6 +173,7 @@ func TestParseMCPHTTPArgs(t *testing.T) {
 		{[]string{"--allow-remote", "0.0.0.0:9000"}, mcpHTTPOptions{allowRemote: true, addr: "0.0.0.0:9000"}},
 		{[]string{"127.0.0.1:9000", "--token", "abc"}, mcpHTTPOptions{token: "abc", addr: "127.0.0.1:9000"}},
 		{[]string{"--token", "abc", "--allow-remote"}, mcpHTTPOptions{allowRemote: true, token: "abc", addr: "127.0.0.1:8765"}},
+		{[]string{"--local-token", "127.0.0.1:9000"}, mcpHTTPOptions{localToken: true, addr: "127.0.0.1:9000"}},
 	}
 	for _, tc := range cases {
 		got, err := parseMCPHTTPArgs(tc.args)

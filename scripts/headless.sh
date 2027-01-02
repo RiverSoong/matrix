@@ -20,7 +20,9 @@ trap cleanup EXIT
 # protocol command. The throwaway HOME keeps os.UserConfigDir() (and the SQLite
 # file the app opens there) away from the real profile.
 app_home() {
-  VIVA_HEADLESS=1 HOME="$1" "$OUT/matrix"
+  # Use a dedicated MCP port so a running Matrix instance on 8765 cannot make
+  # the headless LAN-access check fail with "address already in use".
+  VIVA_HEADLESS=1 MATRIX_MCP_PORT="${MATRIX_MCP_PORT:-18765}" HOME="$1" "$OUT/matrix"
 }
 
 app() {

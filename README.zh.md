@@ -120,16 +120,17 @@ AI 设置页还提供 **AI 请求超时**配置（默认 120 秒，可在 10–6
 
 ## MCP 接口
 
-应用内「设置 → MCP 接口」可开启本机 Streamable HTTP 服务，默认地址 `http://127.0.0.1:8765/mcp`，仅监听 `127.0.0.1`，窗口关闭时仍后台运行，`Cmd+Q` 退出程序才停止。也可用命令行独立运行（与 GUI 共用数据库）：
+应用内「设置 → MCP 接口」可开启本机 Streamable HTTP 服务，默认端口 `8765`（地址 `http://127.0.0.1:8765/mcp`，设置页不展示回环地址），仅监听 `127.0.0.1`，窗口关闭时仍后台运行，`Cmd+Q` 退出程序才停止。也可用命令行独立运行（与 GUI 共用数据库）：
 
 ```bash
 matrix mcp                 # stdio，逐行 JSON-RPC 2.0，适合作为 Agent 的本地 MCP server
 matrix mcp-http            # HTTP，默认 127.0.0.1:8765（仅回环地址，无需令牌）
+matrix mcp-http --local-token  # 本机访问也要求 Bearer Token
 matrix mcp-http 127.0.0.1:9000
 matrix mcp-http --allow-remote 0.0.0.0:8765  # 生成并持久化随机 Bearer Token
 ```
 
-HTTP 接口按套接字本地地址校验浏览器 `Origin`（回环监听只接受回环来源，非回环监听只接受同源请求）以防御 DNS rebinding；未配置令牌时拒绝所有非回环连接。需要开放局域网时，可在「设置 → MCP 接口」打开「允许局域网访问」（自动生成并可重新生成随机 Bearer Token 并展示），或命令行传入 `--allow-remote`（生成并持久化随机令牌，但启动日志不会打印令牌；需在设置页查看，或用 `--token <值>` / `MATRIX_MCP_TOKEN` 自行指定）。Agent 配置中需加 `"headers": {"Authorization": "Bearer <token>"}`。局域网 HTTP 无 TLS，请仅在可信网络使用。
+本机访问默认不需要令牌，即使此前为局域网生成过令牌也不会拦截本机请求。打开「设置 → MCP 接口」的「本机访问需要令牌」（或命令行 `--local-token`）后，本机请求也需携带令牌，开启时会自动生成。非回环连接始终需要令牌，未配置令牌时直接拒绝。HTTP 接口按套接字本地地址校验浏览器 `Origin`（回环监听只接受回环来源，非回环监听只接受同源请求）以防御 DNS rebinding。需要开放局域网时，可在「设置 → MCP 接口」打开「允许局域网访问」（自动生成并可重新生成随机 Bearer Token 并展示），或命令行传入 `--allow-remote`（生成并持久化随机令牌，但启动日志不会打印令牌；需在设置页查看，或用 `--token <值>` / `MATRIX_MCP_TOKEN` 自行指定）。Agent 配置中需加 `"headers": {"Authorization": "Bearer <token>"}`。局域网 HTTP 无 TLS，请仅在可信网络使用。
 
 协议支持 `initialize`、`ping`、`tools/list`、`tools/call`、`notifications/*` 与批量请求，提供 10 个工具：
 

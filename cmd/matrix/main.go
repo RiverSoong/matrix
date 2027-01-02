@@ -29,9 +29,10 @@ const usage = `Matrix — Eisenhower Matrix task manager
 Usage:
   matrix                            start the desktop application
   matrix mcp                        MCP server over stdio (newline-delimited JSON-RPC)
-  matrix mcp-http [--allow-remote] [--token <token>] [addr]
+  matrix mcp-http [--allow-remote] [--local-token] [--token <token>] [addr]
                                     MCP server over HTTP (default 127.0.0.1:8765, loopback only;
-                                    --allow-remote generates a persistent random Bearer token)
+                                    --allow-remote exposes LAN with a persistent random Bearer token;
+                                    --local-token also requires the token on loopback)
   matrix -version                   print the version
   matrix -help                      print this help
 `
@@ -88,6 +89,7 @@ func openRepo() (store.Repository, error) {
 // JSON-RPC on stdio, `mcp-http [addr]` serves Streamable HTTP on loopback.
 type mcpHTTPOptions struct {
 	allowRemote bool
+	localToken  bool
 	token       string
 	addr        string
 }
@@ -99,6 +101,8 @@ func parseMCPHTTPArgs(args []string) (mcpHTTPOptions, error) {
 		switch args[i] {
 		case "--allow-remote":
 			opts.allowRemote = true
+		case "--local-token":
+			opts.localToken = true
 		case "--token":
 			if i+1 >= len(args) {
 				return opts, errors.New("--token needs a value")
@@ -151,13 +155,17 @@ func runMCP(args []string) error {
 	if token == "" {
 		token = strings.TrimSpace(os.Getenv("MATRIX_MCP_TOKEN"))
 	}
-	if opts.allowRemote && token == "" {
+	if (opts.allowRemote || opts.localToken) && token == "" {
 		token, err = mcp.LoadOrCreateToken(repo)
 		if err != nil {
 			return err
 		}
 	}
-	stop, url, err := mcp.New(repo).StartHTTPWithToken(opts.addr, token)
+	stop, url, err := mcp.New(repo).StartHTTPWithOptions(mcp.HTTPOptions{
+		Addr:              opts.addr,
+		Token:             token,
+		RequireLocalToken: opts.localToken,
+	})
 	if err != nil {
 		return err
 	}

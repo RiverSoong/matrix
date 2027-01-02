@@ -94,7 +94,9 @@ func (m *Model) mcpSettingsSection(c vivaui.C) {
 	vivaui.Switch(c, &m.mcpEnabled, m.T(i18n.SettingsMCPAddress))
 	if m.mcpEnabled {
 		vivaui.Text(c, m.T(i18n.SettingsMCPOn))
-		vivaui.Text(c, m.MCPAddr()).Muted()
+
+		vivaui.Switch(c, &m.mcpLocalToken, m.T(i18n.SettingsMCPLocalToken))
+		vivaui.Text(c, m.T(i18n.SettingsMCPLocalTokenHint)).Muted().MaxLines(2)
 
 		vivaui.Switch(c, &m.mcpRemote, m.T(i18n.SettingsMCPRemote))
 		vivaui.Text(c, m.T(i18n.SettingsMCPRemoteHint)).Muted()
@@ -106,6 +108,8 @@ func (m *Model) mcpSettingsSection(c vivaui.C) {
 			for _, ep := range endpoints {
 				vivaui.Text(c, ep.Interface+": "+m.T(i18n.SettingsMCPLANURL)+" "+ep.URL).Muted()
 			}
+		}
+		if m.mcpRemote || m.mcpLocalToken {
 			vivaui.Row(c).Gap(8).Items(vivaui.Center).Children(func() {
 				vivaui.Text(c, m.T(i18n.SettingsMCPToken)).Bold().Width(100)
 				field := vivaui.TextField(c, &m.mcpTokenDraft, m.T(i18n.SettingsMCPToken), m.T(i18n.SettingsMCPToken)).Grow(1)
@@ -127,7 +131,7 @@ func (m *Model) mcpSettingsSection(c vivaui.C) {
 		if m.mcpError != "" {
 			vivaui.Text(c, m.mcpError).Muted()
 		}
-		vivaui.Text(c, m.T(i18n.SettingsMCPHint)).Muted()
+		vivaui.Text(c, m.T(i18n.SettingsMCPHint)).Muted().MaxLines(2)
 	}
 	vivaui.Text(c, m.T(i18n.SettingsMCPCmdHint)).Muted()
 }

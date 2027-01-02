@@ -43,6 +43,9 @@ func (m *Model) loadSettings() {
 	if v, err := m.repo.Setting(settings.KeyMCPRemote); err == nil {
 		m.mcpRemote = v == "1"
 	}
+	if v, err := m.repo.Setting(settings.KeyMCPLocalToken); err == nil {
+		m.mcpLocalToken = v == "1"
+	}
 	if v, err := m.repo.Setting(mcp.TokenSettingKey); err == nil {
 		m.mcpToken = strings.TrimSpace(v)
 	}
@@ -234,11 +237,6 @@ func defaultMCPPort() int {
 	return 8765
 }
 
-// MCPAddr returns the loopback address of the in-app MCP endpoint.
-func (m *Model) MCPAddr() string {
-	return fmt.Sprintf("http://127.0.0.1:%d/mcp", m.mcpPort)
-}
-
 // MCPLANEndpoint is one LAN address of the in-app MCP server, tagged with its
 // network interface so virtual/VPN addresses are distinguishable from Wi-Fi
 // or Ethernet.
@@ -264,7 +262,8 @@ func (m *Model) MCPLANEndpoints() []MCPLANEndpoint {
 	return out
 }
 
-// MCPToken returns the current Bearer token (empty while loopback-only).
+// MCPToken returns the current Bearer token (empty until local or LAN access
+// requires authentication).
 func (m *Model) MCPToken() string { return m.mcpToken }
 
 func (m *Model) mcpListenAddr() string {
@@ -274,13 +273,17 @@ func (m *Model) mcpListenAddr() string {
 	return fmt.Sprintf("127.0.0.1:%d", m.mcpPort)
 }
 
-// mcpRuntimeKey changes whenever the listener address or token changes, so
-// syncSettings can restart the server only when needed.
+// mcpRuntimeKey captures the effective listener and authentication settings,
+// so syncSettings restarts the server only when its behavior actually changes.
 func (m *Model) mcpRuntimeKey() string {
 	if !m.mcpEnabled {
 		return ""
 	}
-	return m.mcpListenAddr() + "|" + m.mcpToken
+	token := m.mcpToken
+	if !m.mcpRemote && !m.mcpLocalToken {
+		token = ""
+	}
+	return m.mcpListenAddr() + "|" + boolSettingValue(m.mcpLocalToken) + "|" + token
 }
 
 // SetMCPEnabled persists and applies the MCP server switch.
@@ -294,15 +297,18 @@ func (m *Model) SetMCPEnabled(enabled bool) error {
 	return m.repo.SetSetting(settings.KeyMCPEnabled, value)
 }
 
-// SetMCPRemote persists the LAN-access switch and generates a token on enable.
+// SetMCPRemote persists the LAN-access switch.
 func (m *Model) SetMCPRemote(enabled bool) {
 	m.mcpRemote = enabled
 	m.applied.mcpRemote = enabled
-	value := "0"
-	if enabled {
-		value = "1"
-	}
-	m.persistSetting(settings.KeyMCPRemote, value)
+	m.persistSetting(settings.KeyMCPRemote, boolSettingValue(enabled))
+}
+
+// SetMCPLocalToken persists whether local (loopback) requests need a Bearer token.
+func (m *Model) SetMCPLocalToken(require bool) {
+	m.mcpLocalToken = require
+	m.applied.mcpLocalToken = require
+	m.persistSetting(settings.KeyMCPLocalToken, boolSettingValue(require))
 }
 
 // SetMCPToken persists the Bearer token used for MCP HTTP requests.
@@ -389,6 +395,7 @@ type appliedSettings struct {
 	layout        LayoutMode
 	mcpEnabled    bool
 	mcpRemote     bool
+	mcpLocalToken bool
 	mcpToken      string
 	mcpConfig     string
 	listSort      ListSort
@@ -409,6 +416,7 @@ func (m *Model) captureSettings() {
 		layout:        m.layout,
 		mcpEnabled:    m.mcpEnabled,
 		mcpRemote:     m.mcpRemote,
+		mcpLocalToken: m.mcpLocalToken,
 		mcpToken:      m.mcpToken,
 		mcpConfig:     m.mcpRuntimeKey(),
 		listSort:      m.listSort,
@@ -467,12 +475,16 @@ var settingDescriptors = []settingDescriptor{
 		apply:   func(m *Model) { m.SetMCPRemote(m.mcpRemote) },
 	},
 	{
+		changed: func(m *Model) bool { return m.mcpLocalToken != m.applied.mcpLocalToken },
+		apply:   func(m *Model) { m.SetMCPLocalToken(m.mcpLocalToken) },
+	},
+	{
 		changed: func(m *Model) bool {
-			return m.mcpTokenDraft != m.applied.mcpToken || (m.mcpRemote && m.mcpToken == "")
+			return m.mcpTokenDraft != m.applied.mcpToken || ((m.mcpRemote || m.mcpLocalToken) && m.mcpToken == "")
 		},
 		apply: func(m *Model) {
 			token := strings.TrimSpace(m.mcpTokenDraft)
-			if token == "" && m.mcpRemote {
+			if token == "" && (m.mcpRemote || m.mcpLocalToken) {
 				if generated, err := mcp.GenerateToken(); err == nil {
 					token = generated
 				}

@@ -120,16 +120,17 @@ Main tables: `tasks` (with `completed_at` and `deleted_at` for soft deletion), `
 
 ## MCP Interface
 
-Enable the loopback Streamable HTTP service in "Settings → MCP interface", default `http://127.0.0.1:8765/mcp`. It keeps running while the window is hidden and stops when the app quits (`Cmd+Q`). An independent daemon is also available (shares the same database):
+Enable the loopback Streamable HTTP service in "Settings → MCP interface" (default port `8765`, endpoint `http://127.0.0.1:8765/mcp`; the settings page does not display the loopback address). It keeps running while the window is hidden and stops when the app quits (`Cmd+Q`). An independent daemon is also available (shares the same database):
 
 ```bash
 matrix mcp                 # stdio, newline-delimited JSON-RPC 2.0, ideal as an Agent MCP server
 matrix mcp-http            # HTTP, default 127.0.0.1:8765 (loopback only, no token needed)
+matrix mcp-http --local-token  # require the Bearer token for loopback requests too
 matrix mcp-http 127.0.0.1:9000
 matrix mcp-http --allow-remote 0.0.0.0:8765  # generates a persistent random Bearer token
 ```
 
-The HTTP endpoint checks browser `Origin` against the socket's local address (loopback sockets accept only loopback origins; non-loopback sockets accept only same-origin requests) to prevent DNS rebinding, and refuses non-loopback connections entirely when no token is configured. For LAN access, enable "Allow LAN access" in Settings (generates/rotates a random Bearer token shown in the UI), or pass `--allow-remote` on the CLI (generates and persists a random token but never prints it to the startup log — view it in Settings, or supply your own with `--token <value>` / `MATRIX_MCP_TOKEN`). Configure your Agent with `"headers": {"Authorization": "Bearer <token>"}`. LAN HTTP has no TLS — use trusted networks only.
+Local (loopback) requests need no token by default, even if a token was previously generated for LAN access. Turn on "Require token for local access" in Settings (or `--local-token` on the CLI) to require a Bearer token on loopback too; a token is generated automatically when enabling it. Non-loopback connections always require a token and are refused when none is configured. The HTTP endpoint also checks browser `Origin` against the socket's local address (loopback sockets accept only loopback origins; non-loopback sockets accept only same-origin requests) to prevent DNS rebinding. For LAN access, enable "Allow LAN access" in Settings (generates/rotates a random Bearer token shown in the UI), or pass `--allow-remote` on the CLI (generates and persists a random token but never prints it to the startup log — view it in Settings, or supply your own with `--token <value>` / `MATRIX_MCP_TOKEN`). Configure your Agent with `"headers": {"Authorization": "Bearer <token>"}`. LAN HTTP has no TLS — use trusted networks only.
 
 The protocol supports `initialize`, `ping`, `tools/list`, `tools/call`, `notifications/*` and batched requests, with 10 tools:
 

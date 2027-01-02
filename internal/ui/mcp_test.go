@@ -5,23 +5,62 @@ import (
 	"testing"
 
 	"github.com/riversoong/matrix/internal/mcp"
+	"github.com/riversoong/matrix/internal/settings"
 )
 
-func TestMCPSettingsNoDuplicateAddress(t *testing.T) {
+func TestMCPSettingsHidesLoopbackAddress(t *testing.T) {
 	m, _ := newModel(t)
 	d := newPageDriver(t, m, 1200, 1000)
 	d.click("设置")
 	d.repaint()
 	d.click("供其他 Agent 调用：")
 	d.repaint()
-	count := 0
 	for _, label := range d.driver.Snapshot().Labels {
-		if strings.Contains(label.Value, m.MCPAddr()) {
-			count++
+		if strings.Contains(label.Value, "127.0.0.1:8765/mcp") {
+			t.Fatalf("settings page should not show the loopback address, got %q", label.Value)
 		}
 	}
-	if count != 1 {
-		t.Fatalf("MCP loopback address shown %d times, want 1", count)
+	if !d.hasLabel("已开启") || !d.has("本机访问需要令牌：") {
+		t.Fatal("MCP enabled state and local-token switch should be visible")
+	}
+	if d.has("重新生成") {
+		t.Fatal("token controls should be hidden when neither local nor LAN access requires a token")
+	}
+	assertCleanLayout(d)
+}
+
+func TestMCPLocalTokenSettings(t *testing.T) {
+	m, repo := newModel(t)
+	d := newPageDriver(t, m, 720, 520)
+	d.click("设置")
+	d.repaint()
+	d.scroll(600)
+	d.repaint()
+	d.click("供其他 Agent 调用：")
+	d.repaint()
+
+	d.click("本机访问需要令牌：")
+	d.repaint()
+	token := m.MCPToken()
+	if len(token) < 32 {
+		t.Fatalf("enabling local token should generate a random token, got %q", token)
+	}
+	if v, err := repo.Setting(settings.KeyMCPLocalToken); err != nil || v != "1" {
+		t.Fatalf("local token setting = %q, %v, want 1", v, err)
+	}
+	if saved, err := repo.Setting(mcp.TokenSettingKey); err != nil || saved != token {
+		t.Fatalf("token was not persisted: %q, %v", saved, err)
+	}
+	if !d.has("重新生成") || !d.has("显示") {
+		t.Fatal("token controls should be visible when local access requires a token")
+	}
+	if !d.hasLabel("默认关闭，本机 Agent 可直接连接；开启后需填写访问令牌。") {
+		t.Fatal("local token hint should be visible")
+	}
+	for _, label := range d.driver.Snapshot().Labels {
+		if strings.Contains(label.Value, "127.0.0.1:8765/mcp") {
+			t.Fatalf("settings page should not expose loopback address, got %q", label.Value)
+		}
 	}
 	assertCleanLayout(d)
 }
@@ -84,11 +123,11 @@ func TestMCPRemoteTokenSettings(t *testing.T) {
 	}
 
 	// English layout with the long token field at the minimum window.
-	d.scroll(-600)
+	d.scroll(-1200)
 	d.repaint()
 	d.click("En")
 	d.repaint()
-	d.scroll(600)
+	d.scroll(1200)
 	d.repaint()
 	if !d.has("Regenerate") {
 		t.Fatal("English regenerate button missing")

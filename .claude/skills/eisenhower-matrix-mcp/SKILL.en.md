@@ -237,17 +237,19 @@ The axes stay the same, but the **evidence** for importance and urgency differs.
 
 Prefer an already configured MCP client; otherwise pick one of the following (both share `~/.rskit/matrix/matrix.db` with the desktop app):
 
-- **In-app HTTP**: enable in "Settings → MCP interface", default `http://127.0.0.1:8765/mcp`, loopback only. Closing the window keeps it running in the background; quitting the app stops it. For an independent daemon use `matrix mcp-http [addr]`.
+- **In-app HTTP**: enable in "Settings → MCP interface", default `http://127.0.0.1:8765/mcp` (the settings page does not display the loopback address), loopback only. Closing the window keeps it running in the background; quitting the app stops it. For an independent daemon use `matrix mcp-http [addr]`.
 - **stdio**: launch `matrix mcp` from the Agent's MCP config, newline-delimited JSON-RPC 2.0.
 
-#### LAN access (optional, token required)
+#### Local token switch and LAN access
 
-By default the HTTP endpoint binds `127.0.0.1` only and needs no token. To let other devices or Agents on your LAN connect:
+Local (loopback) requests need no token by default, even if a token was previously generated for LAN access. To require authentication locally too, enable "Require token for local access" (CLI `--local-token`); a random Bearer token is generated and shown automatically.
+
+To let other devices or Agents on your LAN connect (always token required):
 
 - **In-app**: enable "Allow LAN access" under "Settings → MCP interface". A random Bearer token is generated and shown (use "Regenerate" to rotate it); the URL becomes `http://<LAN-IP>:8765/mcp`.
 - **CLI**: `matrix mcp-http --allow-remote 0.0.0.0:8765` generates and persists a random token without printing it to the startup log (view it under "Settings → MCP interface"). You can also supply one via `--token <token>` or `MATRIX_MCP_TOKEN`.
 
-Add the Authorization header in your Agent's MCP config (replace `<token>`):
+Add the Authorization header in your Agent's MCP config whenever a token is required (replace `<token>`):
 
 ```json
 {
@@ -260,7 +262,7 @@ Add the Authorization header in your Agent's MCP config (replace `<token>`):
 }
 ```
 
-LAN HTTP has no TLS and the token acts as a password: enable only on trusted networks and never commit it to code, issues or chats; rotate it in Settings if exposed. An HTTP server without a token refuses all non-loopback connections.
+LAN HTTP has no TLS and the token acts as a password: enable only on trusted networks and never commit it to code, issues or chats; rotate it in Settings if exposed. An HTTP server without a token refuses all non-loopback connections, plus loopback connections when "Require token for local access" is on.
 
 Call `matrix_overview` before any operation to get quadrant counts, overdue/due-today numbers, tags, quadrant guidance, plus **`ai_context`** (your role, team responsibilities and conventions from the AI Settings page) and **`workload`** (live pending / Q1 / overdue / completed-7d counts per `@owner` tag). Use `list_tasks` (`quadrant`, `done`, `tag`, `query`) when reconciling existing tasks. When proposing an owner, weigh `ai_context` against `workload` and favour a role match with reasonable capacity; suggest rather than silently assigning work.
 

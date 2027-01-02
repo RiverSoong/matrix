@@ -60,6 +60,8 @@ const (
 	SettingsMCPError
 	SettingsMCPRemote
 	SettingsMCPRemoteHint
+	SettingsMCPLocalToken
+	SettingsMCPLocalTokenHint
 	SettingsMCPToken
 	SettingsMCPTokenShow
 	SettingsMCPTokenHide

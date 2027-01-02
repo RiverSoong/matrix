@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- MCP: add a separate "Require token for local access" switch (`mcp_local_token`, default off, CLI `--local-token`) so loopback requests need no Bearer token even after a LAN token was generated; non-loopback connections still always require one. Hide the loopback URL in the Settings page and show token controls whenever either local or LAN authentication is enabled. Add `HTTPOptions.RequireLocalToken`, loopback/LAN auth matrix tests, UI/i18n/SECURITY/Skill/README updates.
+
 ## 0.1.1
 
 - Updates: split auto-update into three independent settings (check / download / install), make automatic checking and downloading silent, cache verified installers, and show a dialog only when replacing the running app; manual checks still report their result. Add `settings` keys `auto_check` / `auto_download` / `auto_install` with legacy `auto_update` fallback, bilingual copy, docs and state-machine/UI tests.
