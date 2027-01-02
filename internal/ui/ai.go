@@ -154,10 +154,8 @@ func (m *Model) setAIEnabled(on bool) {
 	}
 }
 
-// aiSaveDraft is the validated editor snapshot waiting for save-time
-// classification. The task is written only after the model answers (or fails).
+// aiSaveDraft is a validated editor snapshot ready to persist.
 type aiSaveDraft struct {
-	input     ai.Input
 	title     string
 	notes     string
 	due       *time.Time
@@ -225,10 +223,8 @@ func (m *Model) requestAISuggestion(in ai.Input) {
 	m.aiSuggestion = nil
 	m.aiSuggestError = ""
 	m.aiSource = in
-	if !m.aiAsyncSave {
-		m.aiAsyncSuggestion = nil
-		m.aiAsyncErr = ""
-	}
+	m.aiAsyncSuggestion = nil
+	m.aiAsyncErr = ""
 	m.aiMu.Unlock()
 	m.wakeAI()
 
@@ -250,63 +246,6 @@ func (m *Model) requestAISuggestion(in ai.Input) {
 	}()
 }
 
-// requestAISave classifies a validated editor draft on Save and persists it
-// once the model responds. On failure it still saves into the chosen quadrant.
-func (m *Model) requestAISave(draft aiSaveDraft) {
-	draft.input.KnownTags = m.tagNames()
-	draft.input.Lang = m.langCode()
-	p := m.activeAIProfile()
-	m.aiMu.Lock()
-	m.aiSaveToken++
-	token := m.aiSaveToken
-	m.aiPending = true
-	m.aiAsyncSuggestion, m.aiAsyncErr = nil, ""
-	m.aiAsyncSave = false
-	m.aiSaving = &draft
-	m.aiMu.Unlock()
-	m.toaster.Show(m.T(i18n.AISuggesting), "", vivaui.ToastInfo)
-	m.wakeAI()
-
-	ctx, load := m.aiContext, m.aiWorkload
-	go func() {
-		callCtx, cancel := m.aiCallContext()
-		defer cancel()
-		s, err := m.aiClient.ClassifyWithContext(callCtx, p, draft.input, ctx, load)
-		m.aiMu.Lock()
-		if token == m.aiSaveToken {
-			m.aiAsyncSave = true
-			m.aiAsyncSuggestion = &s
-			if err != nil {
-				m.aiAsyncSuggestion = nil
-				m.aiAsyncErr = shortAIError(err)
-			}
-		}
-		m.aiMu.Unlock()
-		m.wakeAI()
-	}()
-}
-
-// finishAISave applies the model's proposal to the captured draft, writes the
-// task and reports the quadrant and recommendation in a toast.
-func (m *Model) finishAISave(draft aiSaveDraft, s *ai.Suggestion, errText string) {
-	if s != nil {
-		applySuggestion(&draft, s)
-	}
-	if err := m.persistEditor(draft); err != nil {
-		m.toaster.Show(err.Error(), "", vivaui.ToastWarning)
-		return
-	}
-	m.refresh()
-	if s != nil {
-		msg := m.T(i18n.AISavedWithSuggestion) + " Q" + strconv.Itoa(s.Quadrant) +
-			" · " + starBar(s.Recommended) + " · " + s.Reason
-		m.toaster.Show(msg, "", vivaui.ToastSuccess)
-	} else {
-		msg := m.T(i18n.AISuggestError) + ": " + errText + " · " + m.T(i18n.ToastSaved)
-		m.toaster.Show(msg, "", vivaui.ToastWarning)
-	}
-}
-
 // collectAIAsync publishes background results on the paint thread.
 func (m *Model) collectAIAsync() {
 	m.aiMu.Lock()
@@ -317,18 +256,11 @@ func (m *Model) collectAIAsync() {
 	}
 	if m.aiAsyncSuggestion != nil || m.aiAsyncErr != "" {
 		m.aiPending = false
-		s, errText, isSave := m.aiAsyncSuggestion, m.aiAsyncErr, m.aiAsyncSave
-		m.aiAsyncSuggestion, m.aiAsyncErr, m.aiAsyncSave = nil, "", false
-		if isSave {
-			if saving := m.aiSaving; saving != nil {
-				m.aiSaving = nil
-				m.finishAISave(*saving, s, errText)
-			}
-		} else {
-			m.aiSuggestion = s
-			m.aiSuggestError = errText
-			m.aiScrollToResult = s != nil
-		}
+		m.aiSuggestion = m.aiAsyncSuggestion
+		m.aiSuggestError = m.aiAsyncErr
+		m.aiScrollToResult = m.aiAsyncSuggestion != nil
+		m.aiAsyncSuggestion = nil
+		m.aiAsyncErr = ""
 	}
 }
 
@@ -342,11 +274,9 @@ func (m *Model) aiSuggestionReady(in ai.Input) bool {
 func (m *Model) clearAISuggestion() {
 	m.aiMu.Lock()
 	m.aiToken++
-	if !m.aiAsyncSave {
-		m.aiPending = false
-		m.aiAsyncSuggestion = nil
-		m.aiAsyncErr = ""
-	}
+	m.aiPending = false
+	m.aiAsyncSuggestion = nil
+	m.aiAsyncErr = ""
 	m.aiMu.Unlock()
 	m.aiSuggestion = nil
 	m.aiSuggestError = ""
@@ -389,8 +319,8 @@ func applySuggestion(d *aiSaveDraft, s *ai.Suggestion) {
 	}
 }
 
-// acceptAISuggestion applies a previewed suggestion to the open editor. It sets
-// aiSaveSkip so pressing Save does not classify the same draft a second time.
+// acceptAISuggestion applies a previewed suggestion to the open editor. Save
+// then persists exactly these fields without calling any model.
 func (m *Model) acceptAISuggestion() {
 	s := m.aiSuggestion
 	if s == nil {
@@ -413,7 +343,6 @@ func (m *Model) acceptAISuggestion() {
 	if draft.due != nil && strings.TrimSpace(draft.dueText) == "" {
 		m.edDueField.SetText(formatDue(draft.due))
 	}
-	m.aiSaveSkip = true
 	m.clearAISuggestion()
 }
 

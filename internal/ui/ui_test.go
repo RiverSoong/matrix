@@ -960,7 +960,9 @@ func TestEditorFieldsHaveLabels(t *testing.T) {
 }
 
 func TestDetailPopoverInBoardAndList(t *testing.T) {
-	due := time.Date(2027, 1, 1, 0, 0, 0, 0, time.Local)
+	today := time.Now()
+	due := time.Date(today.Year(), today.Month(), today.Day()+7, 0, 0, 0, 0, time.Local)
+	dueText := due.Format("2006-01-02")
 	m, repo := newModel(t)
 	task := model.Task{Title: "写周报", Quadrant: model.Q1, Notes: "包含复盘与 OKR 草稿", Due: &due}
 	if err := repo.Create(&task); err != nil {
@@ -971,7 +973,7 @@ func TestDetailPopoverInBoardAndList(t *testing.T) {
 	// The board shows a detail button; clicking it reveals the full detail card.
 	d.click("详情")
 	d.repaint()
-	for _, label := range []string{"标题", "写周报", "象限", "截止日期", "2027-01-01", "标签", "包含复盘与 OKR 草稿"} {
+	for _, label := range []string{"标题", "写周报", "象限", "截止日期", dueText, "标签", "包含复盘与 OKR 草稿"} {
 		if !d.hasLabel(label) {
 			t.Fatalf("board detail popover is missing %q", label)
 		}
@@ -990,7 +992,7 @@ func TestDetailPopoverInBoardAndList(t *testing.T) {
 	}
 	// The task title and every field value share one left edge, and all labels
 	// share another, so the card reads as one aligned two-column form.
-	valueX := labelX(d, "2027-01-01")
+	valueX := labelX(d, dueText)
 	if labelX(d, "象限") != labelX(d, "截止日期") || labelX(d, "截止日期") != labelX(d, "添加日期") {
 		t.Fatal("detail popover labels are not aligned")
 	}

@@ -131,17 +131,13 @@ type aiState struct {
 	aiSuggestError    string
 	aiMu              sync.Mutex
 	aiToken           uint64
-	aiSaveToken       uint64
 	aiAsyncStatus     string
 	aiAsyncSuggestion *ai.Suggestion
 	aiAsyncErr        string
-	aiAsyncSave       bool // whether the queued async result belongs to a save
-	// Personal/team context, live @owner workload and save-time classification.
+	// Personal/team context and live @owner workload for smart suggestions.
 	aiContext  ai.Context
 	aiCtxDraft ai.Context
 	aiWorkload ai.Workload
-	aiSaving   *aiSaveDraft // a save waiting for save-time classification
-	aiSaveSkip bool         // user already previewed and accepted a suggestion
 }
 
 // editorState holds transient state for inline board title editing and the

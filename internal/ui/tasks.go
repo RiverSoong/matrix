@@ -4,7 +4,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/riversoong/matrix/internal/ai"
 	"github.com/riversoong/matrix/internal/i18n"
 	"github.com/riversoong/matrix/internal/model"
 	vivaui "github.com/vivaui/viva/ui"
@@ -99,14 +98,11 @@ func (m *Model) closeEditor() {
 	m.editorOpen = false
 	m.editingID = 0
 	m.editorError = ""
-	m.aiSaveSkip = false
 	m.clearAISuggestion()
 }
 
-// saveEditor validates the draft and persists it. When AI is enabled and the
-// user has not already previewed and accepted a suggestion, pressing Save asks
-// the active model to classify the draft and saves it into the proposed
-// quadrant; a failing or offline endpoint falls back to the chosen quadrant.
+// saveEditor validates the draft and persists it as entered. AI classification
+// is strictly opt-in through the Smart suggest button; Save never calls a model.
 func (m *Model) saveEditor() {
 	title := strings.TrimSpace(m.edTitle)
 	if title == "" {
@@ -122,23 +118,12 @@ func (m *Model) saveEditor() {
 		return
 	}
 	draft := aiSaveDraft{
-		input: ai.Input{
-			Title: title,
-			Notes: m.edNotes,
-			Due:   m.edDueField.Text(),
-			Tags:  m.edTagsText,
-		},
 		title:     title,
 		notes:     m.edNotes,
 		due:       due,
 		tags:      m.edTagsText,
 		quadrant:  m.edQuadrant,
 		editingID: m.editingID,
-	}
-	if m.aiConfig.Enabled && m.activeAIProfile().ID != "" && !m.aiSaveSkip {
-		m.closeEditor()
-		m.requestAISave(draft)
-		return
 	}
 	if err := m.persistEditor(draft); err != nil {
 		m.editorError = err.Error()

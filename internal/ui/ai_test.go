@@ -136,6 +136,18 @@ func waitForLabel(d *pageDriver, want string) {
 	d.t.Fatalf("timed out waiting for label %q; labels=%v", want, labelsOf(d))
 }
 
+func waitForContainingLabel(d *pageDriver, want string) {
+	d.t.Helper()
+	for i := 0; i < 80; i++ {
+		d.repaint()
+		if strings.Contains(strings.Join(labelsOf(d), " | "), want) {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	d.t.Fatalf("timed out waiting for label containing %q; labels=%v", want, labelsOf(d))
+}
+
 func TestAIResourceListCRUD(t *testing.T) {
 	repo, err := store.Open(":memory:")
 	if err != nil {
@@ -328,10 +340,28 @@ func TestAIViewContextAndWorkload(t *testing.T) {
 	assertCleanLayout(d)
 }
 
-func TestSaveClassifiesWithContext(t *testing.T) {
+func TestSmartSuggestUsesContextAndSaveNeverCallsAI(t *testing.T) {
 	var gotPrompt string
-	srv := mockAIJSON(t, `{"quadrant":3,"quadrant_confidence":9,"owner":"前端工程师","my_fit":6,"owner_fit":9,"reason":"复杂前端交给前端","tags":"@前端工程师"}`,
-		&gotPrompt)
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		var req struct {
+			Messages []struct {
+				Role    string `json:"role"`
+				Content string `json:"content"`
+			} `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		if len(req.Messages) > 0 {
+			gotPrompt = req.Messages[0].Content
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"choices": []any{map[string]any{"message": map[string]any{
+				"content": `{"quadrant":3,"quadrant_confidence":9,"owner":"前端工程师","my_fit":6,"owner_fit":9,"reason":"复杂前端交给前端","tags":"@前端工程师"}`,
+			}}},
+		})
+	}))
+	t.Cleanup(srv.Close)
 	repo, err := store.Open(":memory:")
 	if err != nil {
 		t.Fatal(err)
@@ -359,24 +389,34 @@ func TestSaveClassifiesWithContext(t *testing.T) {
 	m := mui.NewModel(repo)
 	d := openPage(t, m)
 
-	if _, err := d.driver.ShortcutChord(keymap.Primary, 'N'); err != nil {
-		t.Fatal(err)
-	}
-	d.repaint()
+	// Saving alone must persist the manually chosen quadrant without any AI call.
+	openNewTask(d)
 	if d.has("默认智能建议") {
 		t.Fatal("there should be no default smart-suggest checkbox anymore")
 	}
-	d.typeInto("标题", "复杂前端改版")
+	d.typeInto("标题", "手动保存的任务")
 	d.click("保存")
-	waitForLabel(d, "复杂前端改版")
+	waitForLabel(d, "手动保存的任务")
+	tasks, err := repo.Search("手动保存的任务", model.Q2, "")
+	if err != nil || len(tasks) != 1 {
+		t.Fatalf("manual save did not persist into Q2: tasks=%v err=%v", tasks, err)
+	}
+	if got := calls.Load(); got != 0 {
+		t.Fatalf("Save must not trigger AI analysis, got %d calls", got)
+	}
+
+	// Smart suggest is the only trigger; its preview reflects role context.
+	openNewTask(d)
+	d.typeInto("标题", "复杂前端改版")
+	d.click("智能建议")
+	waitForLabel(d, "象限：Q3")
 	joined := strings.Join(labelsOf(d), " | ")
 	for _, want := range []string{
-		"AI 已分类保存 Q3",
 		strings.Repeat("★", 9) + "☆ 9",
 		"复杂前端交给前端",
 	} {
 		if !strings.Contains(joined, want) {
-			t.Fatalf("save-time classification missing %q; got %q", want, joined)
+			t.Fatalf("suggestion preview missing %q; got %q", want, joined)
 		}
 	}
 	for _, want := range []string{"后端工程师转全栈", "前端工程师转全栈", "@前端工程师", "实时负载事实"} {
@@ -384,14 +424,23 @@ func TestSaveClassifiesWithContext(t *testing.T) {
 			t.Fatalf("prompt missing context %q", want)
 		}
 	}
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("expected exactly one AI call for Smart suggest, got %d", got)
+	}
+	d.click("采用")
+	d.click("保存")
+	waitForLabel(d, "复杂前端改版")
 	if err := d.driver.Advance(7 * time.Second); err != nil {
 		t.Fatal(err)
 	}
 	d.repaint()
 	assertCleanLayout(d)
-	tasks, err := repo.Search("复杂前端改版", model.Q3, "@前端工程师")
+	tasks, err = repo.Search("复杂前端改版", model.Q3, "@前端工程师")
 	if err != nil || len(tasks) != 1 {
-		t.Fatalf("save-time suggestion was not saved with owner tag: tasks=%v err=%v", tasks, err)
+		t.Fatalf("accepted suggestion was not saved with owner tag: tasks=%v err=%v", tasks, err)
+	}
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("Save after adoption must not call AI again, got %d calls", got)
 	}
 }
 
@@ -434,11 +483,11 @@ func labelsOf(d *pageDriver) []string {
 	return out
 }
 
-func TestAISaveFallbackAndPreviewSkip(t *testing.T) {
+func TestAISuggestionFailureAndSaveIsIndependent(t *testing.T) {
 	fail := true
-	calls := 0
+	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		calls++
+		calls.Add(1)
 		if fail {
 			w.WriteHeader(http.StatusInternalServerError)
 			_, _ = w.Write([]byte(`{"error":{"message":"model unavailable"}}`))
@@ -465,22 +514,39 @@ func TestAISaveFallbackAndPreviewSkip(t *testing.T) {
 	}
 	d := openPage(t, mui.NewModel(repo))
 
-	// Offline model: save still succeeds into the manually chosen quadrant.
+	// Save never touches the failing model.
 	openNewTask(d)
-	d.typeInto("标题", "断网时保存的任务")
+	d.typeInto("标题", "直接保存的任务")
 	d.click("保存")
-	waitForLabel(d, "断网时保存的任务")
-	if !strings.Contains(strings.Join(labelsOf(d), " | "), "建议失败") {
-		t.Fatal("save-time classification failure should be reported")
-	}
-	tasks, err := repo.Search("断网时保存的任务", model.Q2, "")
+	waitForLabel(d, "直接保存的任务")
+	tasks, err := repo.Search("直接保存的任务", model.Q2, "")
 	if err != nil || len(tasks) != 1 {
-		t.Fatalf("task was not saved on AI failure: tasks=%v err=%v", tasks, err)
+		t.Fatalf("task was not saved: tasks=%v err=%v", tasks, err)
+	}
+	if got := calls.Load(); got != 0 {
+		t.Fatalf("Save must not call the model, got %d calls", got)
+	}
+	if strings.Contains(strings.Join(labelsOf(d), " | "), "建议失败") {
+		t.Fatal("Save should not report a suggestion failure")
+	}
+
+	// A failing Smart suggest shows the error in the editor; Save still works.
+	openNewTask(d)
+	d.typeInto("标题", "断网时请求建议的任务")
+	d.click("智能建议")
+	waitForContainingLabel(d, "建议失败")
+	d.click("保存")
+	waitForLabel(d, "断网时请求建议的任务")
+	tasks, err = repo.Search("断网时请求建议的任务", model.Q2, "")
+	if err != nil || len(tasks) != 1 {
+		t.Fatalf("task was not saved after a failed suggestion: tasks=%v err=%v", tasks, err)
+	}
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("expected one failed model call, got %d", got)
 	}
 
 	// Explicit preview + Use + Save should classify only once.
 	fail = false
-	calls = 0
 	openNewTask(d)
 	d.typeInto("标题", "预览后保存的任务")
 	d.click("智能建议")
@@ -489,8 +555,8 @@ func TestAISaveFallbackAndPreviewSkip(t *testing.T) {
 	d.click("保存")
 	waitForLabel(d, "预览后保存的任务")
 	tasks, err = repo.Search("预览后保存的任务", model.Q4, "")
-	if err != nil || len(tasks) != 1 || calls != 1 {
-		t.Fatalf("previewed task should save without re-classifying: tasks=%v calls=%d err=%v", tasks, calls, err)
+	if err != nil || len(tasks) != 1 || calls.Load() != 2 {
+		t.Fatalf("previewed task should save without re-classifying: tasks=%v calls=%d err=%v", tasks, calls.Load(), err)
 	}
 }
 
@@ -1067,18 +1133,8 @@ func TestEditorSavePersistenceFailure(t *testing.T) {
 	}
 }
 
-func TestAISavePersistenceFailure(t *testing.T) {
-	release := make(chan struct{})
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		<-release
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"choices": []any{map[string]any{"message": map[string]any{
-				"content": `{"quadrant":2,"reason":"排期做"}`,
-			}}},
-		})
-	}))
-	t.Cleanup(srv.Close)
-
+func TestAcceptedSuggestionPersistenceFailure(t *testing.T) {
+	srv := mockAIJSON(t, `{"quadrant":2,"reason":"排期做"}`, nil)
 	base, err := store.Open(":memory:")
 	if err != nil {
 		t.Fatal(err)
@@ -1094,19 +1150,18 @@ func TestAISavePersistenceFailure(t *testing.T) {
 	}
 	d := openPage(t, mui.NewModel(repo))
 
-	// AI save failure reports the persistence error via a toast, still safely
-	// leaving the task unwritten.
+	// Saving an accepted suggestion reports persistence errors and keeps the
+	// draft open instead of silently dropping the task.
 	openNewTask(d)
-	d.typeInto("标题", "异步保存失败")
-	d.click("保存")
+	d.typeInto("标题", "采用建议后保存失败")
+	d.click("智能建议")
+	waitForLabel(d, "象限：Q2")
+	d.click("采用")
 	repo.fail.Store(true)
-	close(release)
-	if err := d.driver.Advance(time.Second); err != nil {
-		t.Fatal(err)
-	}
+	d.click("保存")
 	d.repaint()
 	if !d.hasLabel("write blocked") {
-		t.Fatal("AI save persistence failure was not reported")
+		t.Fatal("save persistence failure was not reported")
 	}
 	tasks, err := base.All()
 	if err != nil || len(tasks) != 0 {

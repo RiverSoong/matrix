@@ -6,8 +6,8 @@
     en: 'Matrix · Eisenhower Matrix Task Manager',
   };
   const descriptions = {
-    zh: '本地优先的艾森豪威尔矩阵桌面任务管理器：四象限看板、保存时 AI 分类、实时负载与 MCP/Agent Skill，开源 MIT。',
-    en: 'A local-first Eisenhower Matrix desktop task manager: four-quadrant board, classify-on-save AI, live workload and MCP/Agent Skills. MIT licensed.',
+    zh: '本地优先的艾森豪威尔矩阵桌面任务管理器：四象限看板、按需智能建议、实时负载与 MCP/Agent Skill，开源 MIT。',
+    en: 'A local-first Eisenhower Matrix desktop task manager: four-quadrant board, on-demand AI suggestions, live workload and MCP/Agent Skills. MIT licensed.',
   };
 
   function apply(lang) {

@@ -74,8 +74,8 @@ func (m *Model) editorBody(c vivaui.C, contentWidth float32) {
 }
 
 // aiSuggestionPreview shows the model's quadrant, tags, due date and owner
-// proposal for review. The "Smart suggest" trigger lives in the footer beside
-// Cancel and Save; pressing Save otherwise classifies the draft automatically.
+// proposal for review. The "Smart suggest" button in the footer is the only AI
+// trigger; Save persists the draft as entered.
 func (m *Model) aiSuggestionPreview(c vivaui.C) {
 	if !m.aiConfig.Enabled || m.activeAIProfile().ID == "" {
 		return

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- UI: decouple Save from AI classification — Save now only persists the editor draft, while "Smart suggest" is the sole AI trigger (preview → Use → Save); remove save-time classification state and dead `AISavedWithSuggestion` strings, sync i18n/README/Skill/site copy, and add regression tests asserting Save makes no model calls.
+
 - Correctness: store timestamps in UTC with fixed nanosecond precision (migrating legacy local-offset rows), make reminder claims atomic across processes, wait for the reminder scheduler before closing the database, and redact the MCP Bearer token from startup logs.
 - Concurrency: move MCP task creation, moves and batch imports into single `BEGIN IMMEDIATE` transactions; add HTTP write/idle timeouts and prefer the newest MCP protocol version on initialize.
 - UI: surface persistence failures in a toast instead of dropping them, deduplicate shared quadrant headers, context menus and detail chips, and remove dead date-formatting code.

@@ -218,7 +218,6 @@ const (
 	AIWorkloadOverdue
 	AIWorkloadDone7
 	AIRubricText
-	AISavedWithSuggestion
 	AIConfidence
 	AIOwnerFit
 	AIRecommended
