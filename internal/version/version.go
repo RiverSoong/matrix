@@ -3,4 +3,4 @@
 package version
 
 // Version is the current Matrix release version.
-const Version = "0.1.1"
+const Version = "0.1.2"

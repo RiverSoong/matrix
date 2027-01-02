@@ -1,7 +1,7 @@
 [app]
 name = "Matrix"
 id = "io.github.riversoong.rskit.matrix"
-version = "0.1.1" # keep in sync with internal/version/version.go
+version = "0.1.2" # keep in sync with internal/version/version.go
 executable = "matrix"
 package = "./cmd/matrix"
 icon = "assets/logo.png"
