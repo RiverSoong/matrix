@@ -72,7 +72,7 @@ func (s *updateTestServer) config() update.Config {
 		APIURL:       s.srv.URL + "/releases/latest",
 		HTTPClient:   s.srv.Client(),
 		AllowedHosts: []string{"127.0.0.1"},
-		Version:      "0.1.0",
+		Version:      update.CurrentVersion(),
 	}
 }
 
@@ -189,7 +189,7 @@ func assertOnlyReplacementDialog(d *pageDriver) {
 }
 
 func TestUpdateCheckUpToDate(t *testing.T) {
-	s := newUpdateTestServer(t, "v0.1.0")
+	s := newUpdateTestServer(t, "v"+update.CurrentVersion())
 	d, _, closeRepo := openSettingsAndCheck(t, s)
 	defer closeRepo()
 	waitForUpdateDialog(d, "已是最新版本")

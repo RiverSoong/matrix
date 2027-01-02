@@ -30,7 +30,7 @@ func TestUpdateStartupThrottleAndSilentFailure(t *testing.T) {
 		APIURL:       srv.URL + "/releases/latest",
 		HTTPClient:   srv.Client(),
 		AllowedHosts: []string{"127.0.0.1"},
-		Version:      "0.1.0",
+		Version:      update.CurrentVersion(),
 	})
 
 	m.StartUpdateCheck(true)
