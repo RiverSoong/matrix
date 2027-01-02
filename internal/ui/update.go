@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"errors"
+	"log"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -24,19 +25,22 @@ const updateCheckInterval = 6 * time.Hour
 // and by deployments that mirror releases on another HTTPS host.
 func (m *Model) SetUpdateConfig(cfg update.Config) { m.updateCfg = cfg }
 
-// StartUpdateCheck queries the latest release in the background and opens the
-// update dialog with the result. Automatic checks are throttled and stay silent
-// on failure or when up to date; a manual check always reports its result.
+// StartUpdateCheck queries the latest release in the background. A startup
+// (automatic) check is throttled and completely silent; a manual check always
+// opens a dialog with the result.
 func (m *Model) StartUpdateCheck(startup bool) {
-	if startup && (!m.autoUpdate || time.Since(m.updateCheckedAt) < updateCheckInterval) {
-		return
+	manual := !startup
+	if startup {
+		if !m.autoCheck || time.Since(m.updateCheckedAt) < updateCheckInterval {
+			return
+		}
+	} else {
+		m.updateOpen = true
+		m.updateStage = updateChecking
+		m.updateError = ""
+		m.updateManualMsg = ""
+		m.updateProgress = 0
 	}
-	m.updateOpen = true
-	m.updateManual = !startup
-	m.updateStage = updateChecking
-	m.updateError = ""
-	m.updateManualMsg = ""
-	m.updateProgress = 0
 
 	cfg := m.updateCfg
 	if cfg.Version == "" {
@@ -45,9 +49,12 @@ func (m *Model) StartUpdateCheck(startup bool) {
 	events, inv := m.updateEvents, m.updateInv
 	go func() {
 		rel, err := update.Check(context.Background(), cfg)
-		ev := updateEvent{stage: updateFound, release: rel}
+		ev := updateEvent{stage: updateFound, release: rel, manual: manual}
 		switch {
 		case err != nil:
+			if !manual {
+				log.Printf("update: automatic check failed: %v", err)
+			}
 			ev.stage, ev.err = updateFailed, err.Error()
 		case rel == nil:
 			ev.stage = updateUpToDate
@@ -56,50 +63,88 @@ func (m *Model) StartUpdateCheck(startup bool) {
 	}()
 }
 
-// startUpdateDownload downloads the verified archive and installs it in the
-// background, then asks the host to quit so the detached helper can swap files.
-func (m *Model) startUpdateDownload() {
-	rel := m.updateRelease
+// startUpdateDownload downloads and verifies the installer for rel. Manual
+// downloads show progress and install immediately; automatic downloads are
+// silent and publish updateDownloaded so only replacement asks for confirmation.
+func (m *Model) startUpdateDownload(rel *update.Release, manual bool) {
 	if rel == nil {
 		return
 	}
-	m.updateStage = updateDownloading
-	m.updateProgress = 0
-	m.updateError = ""
-	events, inv, quit := m.updateEvents, m.updateInv, m.updateQuit
+	events, inv := m.updateEvents, m.updateInv
+	if manual {
+		m.updateStage = updateDownloading
+		m.updateOpen = true
+		m.updateProgress = 0
+		m.updateError = ""
+	}
 	go func() {
+		fail := func(err error) {
+			if !manual {
+				log.Printf("update: automatic download failed: %v", err)
+			}
+			sendUpdateEvent(events, inv, updateEvent{stage: updateFailed, err: err.Error(), manual: manual})
+		}
 		cacheDir, err := updateCacheDir()
 		if err != nil {
-			sendUpdateEvent(events, inv, updateEvent{stage: updateFailed, err: err.Error()})
+			fail(err)
 			return
 		}
-		artifact, err := update.Download(context.Background(), rel, cacheDir, func(done, total int64) {
-			if total > 0 {
-				sendUpdateEvent(events, inv, updateEvent{
-					stage:    updateDownloading,
-					progress: float32(done) / float32(total),
-				})
-			}
-		})
+		artifact, err := update.CachedArtifact(rel, cacheDir)
 		if err != nil {
-			sendUpdateEvent(events, inv, updateEvent{stage: updateFailed, err: err.Error()})
+			fail(err)
 			return
 		}
-		sendUpdateEvent(events, inv, updateEvent{stage: updateInstalling})
+		if artifact == "" {
+			artifact, err = update.Download(context.Background(), rel, cacheDir, func(done, total int64) {
+				if manual && total > 0 {
+					sendUpdateEvent(events, inv, updateEvent{
+						stage:    updateDownloading,
+						progress: float32(done) / float32(total),
+						manual:   true,
+					})
+				}
+			})
+			if err != nil {
+				fail(err)
+				return
+			}
+		}
+		sendUpdateEvent(events, inv, updateEvent{
+			stage:    updateDownloaded,
+			release:  rel,
+			artifact: artifact,
+			manual:   manual,
+		})
+	}()
+}
+
+// startUpdateInstall replaces the running application with a verified artifact
+// and quits so the detached helper can swap files. Failures always surface a
+// dialog because the user enabled automatic updates or clicked Install now.
+func (m *Model) startUpdateInstall(rel *update.Release, artifact string, manual bool) {
+	if rel == nil || artifact == "" {
+		return
+	}
+	if manual {
+		m.updateStage = updateInstalling
+		m.updateOpen = true
+	}
+	events, inv, quit := m.updateEvents, m.updateInv, m.updateQuit
+	go func() {
 		installErr := update.Install(update.InstallOptions{Artifact: artifact, Release: rel}, func() {
 			if quit != nil {
 				quit()
 			}
 		})
 		if installErr != nil {
-			manual := ""
+			hint := ""
 			if errors.Is(installErr, update.ErrManagedExternally) || errors.Is(installErr, update.ErrNotWritable) {
-				manual = installErr.Error()
+				hint = installErr.Error()
 			}
 			sendUpdateEvent(events, inv, updateEvent{
-				stage:  updateFailed,
-				err:    installErr.Error(),
-				manual: manual,
+				stage:     updateInstallFailed,
+				err:       installErr.Error(),
+				manualMsg: hint,
 			})
 		}
 	}()
@@ -154,6 +199,9 @@ func (m *Model) pollUpdate() {
 func (m *Model) applyUpdateEvent(ev updateEvent) {
 	switch ev.stage {
 	case updateChecking, updateDownloading, updateInstalling:
+		if !ev.manual {
+			return
+		}
 		m.updateStage = ev.stage
 		m.updateProgress = ev.progress
 		m.updateOpen = true
@@ -162,35 +210,54 @@ func (m *Model) applyUpdateEvent(ev updateEvent) {
 		if ev.release == nil {
 			return
 		}
-		if ev.release.Version == m.updateSkipped && !m.updateManual {
-			m.updateOpen = false
-			m.updateStage = updateIdle
+		if ev.release.Version == m.updateSkipped && !ev.manual {
 			return
 		}
 		m.updateRelease = ev.release
-		m.updateStage = updateFound
-		m.updateOpen = true
-	case updateUpToDate:
-		m.recordUpdateCheck()
-		if m.updateManual {
-			m.updateStage = updateUpToDate
+		if ev.manual {
+			m.updateStage = updateFound
 			m.updateOpen = true
-		} else {
-			m.updateOpen = false
-			m.updateStage = updateIdle
+			return
 		}
+		// Silent automatic chain: tier 2 requires tier 1.
+		if m.autoCheck && m.autoDownload {
+			m.startUpdateDownload(ev.release, false)
+		}
+	case updateDownloaded:
+		m.updateRelease = ev.release
+		m.updateArtifact = ev.artifact
+		if ev.manual {
+			m.startUpdateInstall(ev.release, ev.artifact, true)
+			return
+		}
+		// Tier 3 is the only dialog in the automatic flow: confirm replacement.
+		if m.autoCheck && m.autoDownload && m.autoInstall &&
+			ev.release != nil && ev.release.Version != m.updateSkipped {
+			m.updateStage = updateReady
+			m.updateOpen = true
+		}
+	case updateInstallFailed:
+		m.updateStage = updateFailed
+		m.updateError = ev.err
+		m.updateManualMsg = ev.manualMsg
+		m.updateOpen = true
 	case updateFailed:
-		if m.updateManual || m.updateStage == updateDownloading || m.updateStage == updateInstalling {
+		// Throttle automatic checks even when offline or the endpoint fails.
+		m.recordUpdateCheck()
+		if ev.manual {
 			m.updateStage = updateFailed
 			m.updateError = ev.err
-			m.updateManualMsg = ev.manual
+			m.updateManualMsg = ev.manualMsg
 			m.updateOpen = true
-		} else {
-			m.updateOpen = false
-			m.updateStage = updateIdle
+		}
+	case updateUpToDate:
+		m.recordUpdateCheck()
+		if ev.manual {
+			m.updateStage = updateUpToDate
+			m.updateOpen = true
 		}
 	case updateManualStep:
-		m.updateManualMsg = ev.manual
+		m.updateManualMsg = ev.manualMsg
 		m.updateStage = updateManualStep
 		m.updateOpen = true
 	}
@@ -206,12 +273,13 @@ func (m *Model) skipUpdate() {
 		m.updateSkipped = m.updateRelease.Version
 		m.persistSetting(settings.KeyUpdateSkipped, m.updateSkipped)
 	}
+	m.updateArtifact = ""
 	m.updateOpen = false
 	m.updateStage = updateIdle
 }
 
-// updateDialog shows the startup check, download progress, install prompt and
-// any manual instruction the platform requires.
+// updateDialog renders only the stages that need user attention: manual check
+// results, the replacement confirmation, manual step hints and failures.
 func (m *Model) updateDialog(c vivaui.C) {
 	if !m.updateOpen {
 		return
@@ -227,17 +295,14 @@ func (m *Model) updateDialog(c vivaui.C) {
 func (m *Model) updateDialogMeta() (string, vivaui.ModalSpec) {
 	var spec vivaui.ModalSpec
 	switch m.updateStage {
-	case updateChecking:
+	case updateChecking, updateDownloading, updateInstalling:
 		spec.NoClose = true
-		return m.T(i18n.SettingsUpdateChecking), spec
-	case updateDownloading:
-		spec.NoClose = true
-		return m.T(i18n.SettingsUpdateDownloading), spec
-	case updateInstalling:
-		spec.NoClose = true
-		return m.T(i18n.SettingsUpdateInstalling), spec
-	case updateFound:
+		return m.updateDialogTitle(), spec
+	case updateFound, updateReady:
 		spec.Width = 480
+		if m.updateStage == updateReady {
+			return m.T(i18n.SettingsUpdateReady), spec
+		}
 		return m.T(i18n.SettingsUpdateAvailable), spec
 	case updateUpToDate:
 		return m.T(i18n.SettingsUpdateUpToDate), spec
@@ -264,13 +329,16 @@ func (m *Model) updateDialogBody(c vivaui.C) {
 			if m.updateStage == updateInstalling {
 				vivaui.Text(c, m.T(i18n.SettingsUpdateQuarantineHint)).Muted()
 			}
-		case updateFound:
+		case updateFound, updateReady:
 			if rel := m.updateRelease; rel != nil {
 				vivaui.Text(c, m.T(i18n.SettingsUpdateCurrent)+" "+update.CurrentVersion()+" → "+rel.Version).Bold()
 				if notes := compactReleaseNotes(rel.Notes); notes != "" {
 					vivaui.Text(c, m.T(i18n.SettingsUpdateNotes)).Bold().Muted()
 					vivaui.Wrap(c, notes).MaxLines(6)
 				}
+			}
+			if m.updateStage == updateReady {
+				vivaui.Text(c, m.T(i18n.SettingsUpdateReadyBody)).Muted().MaxLines(2)
 			}
 			m.updateQuarantineNote(c)
 			if m.updateManualMsg != "" {
@@ -330,7 +398,19 @@ func (m *Model) updateDialogFooter(c vivaui.C) {
 			m.updateOpen = false
 		}
 		if vivaui.Button(c, m.T(i18n.SettingsUpdateDownload)).Clicked() {
-			m.startUpdateDownload()
+			m.startUpdateDownload(m.updateRelease, true)
+		}
+	case updateReady:
+		if vivaui.Button(c, m.T(i18n.SettingsUpdateSkip)).Ghost().Clicked() {
+			m.skipUpdate()
+		}
+		if vivaui.Button(c, m.T(i18n.SettingsUpdateLater)).Outline().Clicked() {
+			m.updateOpen = false
+		}
+		if vivaui.Button(c, m.T(i18n.SettingsUpdateInstallNow)).Clicked() {
+			rel, artifact := m.updateRelease, m.updateArtifact
+			m.updateOpen = false
+			m.startUpdateInstall(rel, artifact, false)
 		}
 	case updateUpToDate:
 		if vivaui.Button(c, m.T(i18n.EditorCancel)).Clicked() {

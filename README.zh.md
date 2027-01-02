@@ -82,12 +82,12 @@
 
 ## 自动更新
 
-打开程序时，Matrix 会自动查询 GitHub Releases 的最新稳定版并弹出检查窗口；发现新版本后点「下载并安装」即可完成更新与重启，**不需要知道 GitHub、也不用手动下载**，可以把安装包直接发给别人使用。
+打开程序时，Matrix 会按设置页的三档开关静默完成检查与下载，**不弹窗打扰**；只有安装包已校验就绪、即将替换当前应用的一瞬间，才弹出「更新已就绪」确认框，点「立即更新」即完成替换与重启，**不需要知道 GitHub、也不用手动下载**，可以把安装包直接发给别人使用。
 
-- 仅访问发布相关的 HTTPS 主机（`api.github.com`、`github.com`、`objects.githubusercontent.com`、`release-assets.githubusercontent.com`），下载后先按同一版本的 `checksums.txt` 校验 SHA-256 与大小，再解压安装；压缩包内的路径穿越与符号链接会被拒绝。
+- 三档独立设置（设置页 →「自动更新」，默认全开）：**自动检查**（启动静默检查，每 6 小时最多一次）、**自动下载**（发现新版本后静默下载并校验安装包，需开启自动检查）、**自动更新**（安装包就绪、即将替换应用时弹窗确认，需开启自动下载）。关闭自动检查即不发起任何更新请求；确认框中可「跳过此版本」或「稍后再说」。点「检查更新」可手动查看结果并主动下载安装。
+- 仅访问发布相关的 HTTPS 主机（`api.github.com`、`github.com`、`objects.githubusercontent.com`、`release-assets.githubusercontent.com`），下载后先按同一版本的 `checksums.txt` 校验 SHA-256 与大小，再解压安装；压缩包内的路径穿越与符号链接会被拒绝。已校验的安装包会缓存在本机，避免重复下载。
 - 按系统与架构自动选择安装包：macOS `.dmg`、Windows `.zip`、Linux `.tar.gz`；Linux 由包管理器安装的程序不会被覆盖，仍走包管理器更新。
 - **macOS 隔离属性（quarantine）**：由于发布包为临时签名，macOS 可能阻止新装好的应用启动。更新器会尝试自动执行 `xattr -dr com.apple.quarantine`；若权限不足或系统仍拦截，界面会直接给出手动命令 `sudo xattr -d com.apple.quarantine /Applications/Matrix.app`。
-- 设置页「自动更新」可关闭启动检查或手动「检查更新」；「跳过此版本」忽略某个版本。启动检查每 6 小时最多一次，离线或已是最新版本时静默不打扰。
 - 完全离线或 CI 环境可在启动前设置 `MATRIX_DISABLE_AUTO_UPDATE=1` 禁用一切外发请求。不收集任何遥测，仅获取版本信息与所选安装包。
 
 ## AI 分类建议与 AI 设置页（可选）

@@ -202,34 +202,44 @@ type interactionState struct {
 	toaster  vivaui.Toaster
 }
 
-// updateStage is the current phase of the update dialog.
+// updateStage is the current phase of the update dialog. updateDownloaded and
+// updateInstallFailed are internal event kinds; only the stages handled by
+// updateDialogMeta ever open a dialog.
 type updateStage int
 
 const (
 	updateIdle updateStage = iota
 	updateChecking
 	updateFound
+	updateDownloaded
+	updateReady // a verified installer is about to replace the running app
 	updateDownloading
 	updateInstalling
+	updateInstallFailed
 	updateUpToDate
 	updateFailed
 	updateManualStep
 )
 
 // updateEvent is published by background update work and consumed on the UI
-// thread by pollUpdate, so UI fields never need a mutex.
+// thread by pollUpdate, so UI fields never need a mutex. manual records whether
+// the user explicitly asked for the operation, so automatic work stays silent.
 type updateEvent struct {
-	stage    updateStage
-	release  *update.Release
-	progress float32
-	err      string
-	manual   string
+	stage     updateStage
+	release   *update.Release
+	artifact  string
+	progress  float32
+	err       string
+	manual    bool
+	manualMsg string
 }
 
-// updateState holds automatic update preferences, dialog state and progress.
-// Maintained by update.go.
+// updateState holds the three independent update tiers, dialog state and
+// progress. Maintained by update.go.
 type updateState struct {
-	autoUpdate      bool
+	autoCheck       bool // tier 1: silent check on launch
+	autoDownload    bool // tier 2: silent download + verification
+	autoInstall     bool // tier 3: confirm replacement, then install
 	updateSkipped   string
 	updateCheckedAt time.Time
 	updateCfg       update.Config
@@ -237,9 +247,9 @@ type updateState struct {
 	updateInv       *app.Invalidator
 	updateQuit      func()
 	updateOpen      bool
-	updateManual    bool // the user asked for a check, so show up-to-date/errors
 	updateStage     updateStage
 	updateRelease   *update.Release
+	updateArtifact  string // verified local installer waiting for replacement
 	updateProgress  float32
 	updateError     string
 	updateManualMsg string

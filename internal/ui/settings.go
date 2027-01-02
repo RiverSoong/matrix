@@ -72,9 +72,21 @@ func (m *Model) loadSettings() {
 	if v, _ := m.repo.Setting(settings.KeyListShowCompleted); v == "0" {
 		m.showCompleted = false
 	}
-	m.autoUpdate = true // check for updates on launch unless the user turns it off
-	if v, _ := m.repo.Setting(settings.KeyAutoUpdate); v == "0" {
-		m.autoUpdate = false
+	// Three independent update tiers, all enabled by default. auto_check falls
+	// back to the legacy auto_update key for existing installations.
+	m.autoCheck = true
+	if v, err := m.repo.Setting(settings.KeyAutoCheck); err == nil && v != "" {
+		m.autoCheck = v != "0"
+	} else if v, _ := m.repo.Setting(settings.KeyAutoUpdate); v == "0" {
+		m.autoCheck = false
+	}
+	m.autoDownload = true
+	if v, _ := m.repo.Setting(settings.KeyAutoDownload); v == "0" {
+		m.autoDownload = false
+	}
+	m.autoInstall = true
+	if v, _ := m.repo.Setting(settings.KeyAutoInstall); v == "0" {
+		m.autoInstall = false
 	}
 	m.updateSkipped, _ = m.repo.Setting(settings.KeyUpdateSkipped)
 	if v, _ := m.repo.Setting(settings.KeyLastUpdateCheck); v != "" {
@@ -382,7 +394,9 @@ type appliedSettings struct {
 	listSort      ListSort
 	listSortDesc  bool
 	showCompleted bool
-	autoUpdate    bool
+	autoCheck     bool
+	autoDownload  bool
+	autoInstall   bool
 }
 
 // captureSettings records the current state as already applied; called after
@@ -400,7 +414,9 @@ func (m *Model) captureSettings() {
 		listSort:      m.listSort,
 		listSortDesc:  m.listSortDesc,
 		showCompleted: m.showCompleted,
-		autoUpdate:    m.autoUpdate,
+		autoCheck:     m.autoCheck,
+		autoDownload:  m.autoDownload,
+		autoInstall:   m.autoInstall,
 	}
 }
 
@@ -503,16 +519,33 @@ var settingDescriptors = []settingDescriptor{
 		},
 	},
 	{
-		changed: func(m *Model) bool { return m.autoUpdate != m.applied.autoUpdate },
+		changed: func(m *Model) bool { return m.autoCheck != m.applied.autoCheck },
 		apply: func(m *Model) {
-			if m.autoUpdate {
-				m.persistSetting(settings.KeyAutoUpdate, "1")
-			} else {
-				m.persistSetting(settings.KeyAutoUpdate, "0")
-			}
-			m.applied.autoUpdate = m.autoUpdate
+			m.persistSetting(settings.KeyAutoCheck, boolSettingValue(m.autoCheck))
+			m.applied.autoCheck = m.autoCheck
 		},
 	},
+	{
+		changed: func(m *Model) bool { return m.autoDownload != m.applied.autoDownload },
+		apply: func(m *Model) {
+			m.persistSetting(settings.KeyAutoDownload, boolSettingValue(m.autoDownload))
+			m.applied.autoDownload = m.autoDownload
+		},
+	},
+	{
+		changed: func(m *Model) bool { return m.autoInstall != m.applied.autoInstall },
+		apply: func(m *Model) {
+			m.persistSetting(settings.KeyAutoInstall, boolSettingValue(m.autoInstall))
+			m.applied.autoInstall = m.autoInstall
+		},
+	},
+}
+
+func boolSettingValue(on bool) string {
+	if on {
+		return "1"
+	}
+	return "0"
 }
 
 // syncSettings applies appearance and MCP switch changes made by bound

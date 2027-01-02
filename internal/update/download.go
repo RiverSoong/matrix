@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -119,6 +120,32 @@ func Download(ctx context.Context, rel *Release, dir string, progress func(done,
 		progress(a.Size, a.Size)
 	}
 	return dst, nil
+}
+
+// CachedArtifact returns the path of a previously downloaded asset in dir when
+// its size and SHA-256 still match rel.Asset, or "" when no usable cache exists.
+// A corrupt or unsafe cache entry is removed.
+func CachedArtifact(rel *Release, dir string) (string, error) {
+	if rel == nil {
+		return "", nil
+	}
+	name := baseName(rel.Asset.Name)
+	if name == "" || !strings.EqualFold(name, rel.Asset.Name) {
+		return "", fmt.Errorf("update: refusing asset name %q", rel.Asset.Name)
+	}
+	root := filepath.Clean(dir)
+	path := filepath.Join(root, name)
+	if filepath.Dir(path) != root {
+		return "", fmt.Errorf("update: refusing cache path %q", path)
+	}
+	if err := verifyArtifact(path, rel.Asset); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return "", nil
+		}
+		_ = os.Remove(path)
+		return "", nil
+	}
+	return path, nil
 }
 
 type countWriter struct {

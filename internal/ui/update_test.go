@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -55,6 +57,8 @@ func newUpdateTestServer(t *testing.T, tag string) *updateTestServer {
 			})
 		case "/checksums.txt":
 			_, _ = fmt.Fprintf(w, "%s  %s\n", hex.EncodeToString(sum[:]), s.assetName)
+		case "/asset":
+			_, _ = w.Write(s.payload)
 		default:
 			http.NotFound(w, r)
 		}
@@ -72,26 +76,6 @@ func (s *updateTestServer) config() update.Config {
 	}
 }
 
-func openSettingsAndCheck(t *testing.T, s *updateTestServer) (*pageDriver, *countRepo, func()) {
-	t.Helper()
-	base, err := store.Open(":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
-	repo := &countRepo{Repository: base, values: map[string]string{}}
-	m := mui.NewModel(repo)
-	m.SetUpdateConfig(s.config())
-	d := openPage(t, m)
-	d.repaint()
-	d.click("设置")
-	d.repaint()
-	d.scroll(2000)
-	d.repaint()
-	d.click("检查更新")
-	d.repaint()
-	return d, repo, func() { _ = base.Close() }
-}
-
 // countRepo records persisted settings without hitting the network.
 type countRepo struct {
 	store.Repository
@@ -101,6 +85,40 @@ type countRepo struct {
 func (r *countRepo) SetSetting(key, value string) error {
 	r.values[key] = value
 	return r.Repository.SetSetting(key, value)
+}
+
+func newUpdateModel(t *testing.T, s *updateTestServer, prefs map[string]string) (*mui.Model, *pageDriver, *countRepo, func()) {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	base, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, value := range prefs {
+		if err := base.SetSetting(key, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	repo := &countRepo{Repository: base, values: map[string]string{}}
+	m := mui.NewModel(repo)
+	m.SetUpdateConfig(s.config())
+	d := openPage(t, m)
+	d.repaint()
+	return m, d, repo, func() { _ = base.Close() }
+}
+
+func openSettingsAndCheck(t *testing.T, s *updateTestServer) (*pageDriver, *countRepo, func()) {
+	t.Helper()
+	_, d, repo, closeRepo := newUpdateModel(t, s, nil)
+	d.click("设置")
+	d.repaint()
+	d.scroll(2000)
+	d.repaint()
+	d.click("检查更新")
+	d.repaint()
+	return d, repo, closeRepo
 }
 
 func waitForUpdateDialog(d *pageDriver, label string) {
@@ -114,6 +132,60 @@ func waitForUpdateDialog(d *pageDriver, label string) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	d.t.Fatalf("update dialog label %q never appeared", label)
+}
+
+func waitForCheckRecord(d *pageDriver, repo *countRepo) {
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		d.repaint()
+		if repo.values[settings.KeyLastUpdateCheck] != "" {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	d.t.Fatal("automatic update check did not complete")
+}
+
+func cachedAssetPath(t *testing.T, s *updateTestServer) string {
+	t.Helper()
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return filepath.Join(home, ".rskit", "matrix", "updates", s.assetName)
+}
+
+func waitForCachedAsset(t *testing.T, s *updateTestServer, d *pageDriver, repo *countRepo) {
+	t.Helper()
+	path := cachedAssetPath(t, s)
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		d.repaint()
+		if _, err := os.Stat(path); err == nil {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	d.repaint()
+	t.Fatalf("silent download did not produce %s; settings=%v labels=%v", path, repo.values, labelsOf(d))
+}
+
+func assertNoUpdateDialog(d *pageDriver) {
+	d.t.Helper()
+	for _, label := range []string{"发现新版本", "更新已就绪", "正在检查更新…", "正在下载更新…", "检查更新失败"} {
+		if d.hasLabel(label) {
+			d.t.Fatalf("automatic update unexpectedly showed dialog %q", label)
+		}
+	}
+}
+
+func assertOnlyReplacementDialog(d *pageDriver) {
+	d.t.Helper()
+	for _, label := range []string{"发现新版本", "正在检查更新…", "正在下载更新…", "检查更新失败"} {
+		if d.hasLabel(label) {
+			d.t.Fatalf("automatic flow unexpectedly showed dialog %q", label)
+		}
+	}
 }
 
 func TestUpdateCheckUpToDate(t *testing.T) {
@@ -147,4 +219,87 @@ func TestUpdateManualCheckFailure(t *testing.T) {
 	d, _, closeRepo := openSettingsAndCheck(t, s)
 	defer closeRepo()
 	waitForUpdateDialog(d, "检查更新失败")
+}
+
+func TestUpdateThreeTiersSettings(t *testing.T) {
+	s := newUpdateTestServer(t, "v0.1.0")
+	_, d, repo, closeRepo := newUpdateModel(t, s, nil)
+	defer closeRepo()
+	d.click("设置")
+	d.repaint()
+	d.scroll(2000)
+	d.repaint()
+	for _, label := range []string{"自动检查", "自动下载", "自动更新", "检查更新"} {
+		if !d.hasLabel(label) {
+			t.Fatalf("settings page is missing %q", label)
+		}
+	}
+	for _, tc := range []struct {
+		label string
+		key   string
+	}{
+		{"自动检查", settings.KeyAutoCheck},
+		{"自动下载", settings.KeyAutoDownload},
+		{"自动更新", settings.KeyAutoInstall},
+	} {
+		d.click(tc.label)
+		d.repaint()
+		if got := repo.values[tc.key]; got != "0" {
+			t.Fatalf("toggling %q did not persist %s=0, got %q", tc.label, tc.key, got)
+		}
+		d.click(tc.label)
+		d.repaint()
+		if got := repo.values[tc.key]; got != "1" {
+			t.Fatalf("toggling %q back did not persist %s=1, got %q", tc.label, tc.key, got)
+		}
+	}
+}
+
+func TestAutomaticFlowSilentUntilReplacement(t *testing.T) {
+	s := newUpdateTestServer(t, "v0.2.0")
+	m, d, repo, closeRepo := newUpdateModel(t, s, nil)
+	defer closeRepo()
+	m.StartUpdateCheck(true)
+	waitForUpdateDialog(d, "更新已就绪")
+	assertOnlyReplacementDialog(d)
+	if !d.has("立即更新") || !d.has("跳过此版本") || !d.has("稍后再说") {
+		t.Fatal("replacement dialog is missing its actions")
+	}
+	waitForCachedAsset(t, s, d, repo)
+	d.click("跳过此版本")
+	d.repaint()
+	if d.hasLabel("更新已就绪") {
+		t.Fatal("replacement dialog should close after skipping")
+	}
+	if got := repo.values[settings.KeyUpdateSkipped]; got != "0.2.0" {
+		t.Fatalf("skipped version = %q, want 0.2.0", got)
+	}
+}
+
+func TestAutomaticCheckOnlyStaysSilent(t *testing.T) {
+	s := newUpdateTestServer(t, "v0.2.0")
+	m, d, repo, closeRepo := newUpdateModel(t, s, map[string]string{
+		settings.KeyAutoDownload: "0",
+	})
+	defer closeRepo()
+	m.StartUpdateCheck(true)
+	waitForCheckRecord(d, repo)
+	d.repaint()
+	assertNoUpdateDialog(d)
+	if _, err := os.Stat(cachedAssetPath(t, s)); !os.IsNotExist(err) {
+		t.Fatal("automatic download is disabled but an asset was downloaded")
+	}
+}
+
+func TestAutomaticDownloadWithoutInstallStaysSilent(t *testing.T) {
+	s := newUpdateTestServer(t, "v0.2.0")
+	m, d, repo, closeRepo := newUpdateModel(t, s, map[string]string{
+		settings.KeyAutoInstall: "0",
+	})
+	defer closeRepo()
+	m.StartUpdateCheck(true)
+	waitForCachedAsset(t, s, d, repo)
+	waitForCheckRecord(d, repo)
+	d.repaint()
+	assertNoUpdateDialog(d)
 }

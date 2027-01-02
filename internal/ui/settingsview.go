@@ -71,8 +71,15 @@ func (m *Model) settingsSection(c vivaui.C, body func()) {
 
 func (m *Model) updateSettingsSection(c vivaui.C) {
 	vivaui.Text(c, m.T(i18n.SettingsUpdate)).Bold()
-	vivaui.Switch(c, &m.autoUpdate, m.T(i18n.SettingsUpdate))
-	vivaui.Text(c, m.T(i18n.SettingsUpdateHint)).Muted()
+	vivaui.Text(c, m.T(i18n.SettingsUpdateHint)).Muted().MaxLines(2)
+
+	vivaui.Switch(c, &m.autoCheck, m.T(i18n.SettingsUpdateCheckAuto))
+	vivaui.Text(c, m.T(i18n.SettingsUpdateCheckAutoHint)).Muted()
+	vivaui.Switch(c, &m.autoDownload, m.T(i18n.SettingsUpdateDownloadAuto))
+	vivaui.Text(c, m.T(i18n.SettingsUpdateDownloadAutoHint)).Muted()
+	vivaui.Switch(c, &m.autoInstall, m.T(i18n.SettingsUpdateInstallAuto))
+	vivaui.Text(c, m.T(i18n.SettingsUpdateInstallAutoHint)).Muted()
+
 	vivaui.Row(c).Gap(8).Items(vivaui.Center).Children(func() {
 		vivaui.Text(c, m.T(i18n.SettingsUpdateCurrent)+" "+update.CurrentVersion()).Muted()
 		vivaui.Spacer(c)

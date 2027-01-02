@@ -22,7 +22,12 @@ const (
 	KeyAIActiveProfile   = "ai_active_profile"
 	KeyAITimeoutSeconds  = "ai_timeout_seconds"
 	KeyAIContext         = "ai_context"
-	KeyAutoUpdate        = "auto_update"
-	KeyLastUpdateCheck   = "last_update_check"
-	KeyUpdateSkipped     = "update_skipped"
+	// KeyAutoUpdate is the legacy key for auto_check, honoured when auto_check
+	// has never been written so existing installations keep their preference.
+	KeyAutoUpdate      = "auto_update"
+	KeyAutoCheck       = "auto_check"
+	KeyAutoDownload    = "auto_download"
+	KeyAutoInstall     = "auto_install"
+	KeyLastUpdateCheck = "last_update_check"
+	KeyUpdateSkipped   = "update_skipped"
 )

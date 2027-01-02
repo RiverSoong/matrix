@@ -82,12 +82,12 @@ For full clause explanations, both naming schemes, role comparison tables, batch
 
 ## Automatic Updates
 
-Matrix checks GitHub Releases for a newer stable version when you open the app and shows a small dialog while checking. When an update is found you can **Download & install** in one click — no GitHub account or browser needed, so you can hand the app to someone else and it stays current.
+Matrix checks GitHub Releases for a newer stable version when you open the app and downloads the verified installer **silently** according to three independent tiers. Only when the installer is ready to replace the running app does an **Update ready** confirmation appear; click **Update now** to finish — no GitHub account or browser needed, so you can hand the app to someone else and it stays current.
 
-- Downloads are restricted to HTTPS hosts owned by the release (`api.github.com`, `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`) and verified against the release's `checksums.txt` (SHA-256 and size) before unpacking. Archive entries are checked for path traversal and symlinks.
+- Three independent tiers in Settings → **Auto-update** (all on by default): **Automatic check** (silent startup check, at most once every 6 hours), **Automatic download** (silently download and verify the installer; requires automatic check), and **Automatic install** (confirm right before replacing the app; requires automatic download). Turning off automatic check stops all update requests. The confirmation offers **Skip this version** and **Not now**. **Check for updates** runs a manual check and lets you download & install on demand.
+- Downloads are restricted to HTTPS hosts owned by the release (`api.github.com`, `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`) and verified against the release's `checksums.txt` (SHA-256 and size) before unpacking. Archive entries are checked for path traversal and symlinks. Verified installers are cached locally to avoid repeated downloads.
 - The installer picks the archive matching your OS and architecture, installs it and restarts the app: a `.dmg` bundle on macOS, a `.zip` executable on Windows, and a `.tar.gz` binary on Linux (system package-manager installs are left to the package manager).
 - **macOS Gatekeeper**: because release builds are ad-hoc signed, macOS may still block a newly installed app. The updater clears `com.apple.quarantine` automatically when possible; if that fails (or macOS still refuses to open it), the app shows the exact fallback command: `sudo xattr -d com.apple.quarantine /Applications/Matrix.app`.
-- Settings → **Auto-update** lets you turn startup checks off or run a manual check; **Skip this version** suppresses prompts for one release. Startup checks are throttled to once every 6 hours and stay silent when offline or up to date.
 - To prevent any outbound update request (air-gapped machines, CI), set `MATRIX_DISABLE_AUTO_UPDATE=1` before launching. No telemetry is sent; only release metadata and the chosen installer are fetched.
 
 ## AI Suggestions and the AI Settings Page (Optional)

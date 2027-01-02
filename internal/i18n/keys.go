@@ -241,12 +241,21 @@ const (
 	// Automatic updates.
 	SettingsUpdate
 	SettingsUpdateHint
+	SettingsUpdateCheckAuto
+	SettingsUpdateCheckAutoHint
+	SettingsUpdateDownloadAuto
+	SettingsUpdateDownloadAutoHint
+	SettingsUpdateInstallAuto
+	SettingsUpdateInstallAutoHint
 	SettingsUpdateCurrent
 	SettingsUpdateCheck
 	SettingsUpdateChecking
 	SettingsUpdateUpToDate
 	SettingsUpdateAvailable
+	SettingsUpdateReady
+	SettingsUpdateReadyBody
 	SettingsUpdateDownload
+	SettingsUpdateInstallNow
 	SettingsUpdateDownloading
 	SettingsUpdateInstalling
 	SettingsUpdateSkip

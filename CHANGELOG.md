@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Updates: split auto-update into three independent settings (check / download / install), make automatic checking and downloading silent, cache verified installers, and show a dialog only when replacing the running app; manual checks still report their result. Add `settings` keys `auto_check` / `auto_download` / `auto_install` with legacy `auto_update` fallback, bilingual copy, docs and state-machine/UI tests.
 - UI: decouple Save from AI classification — Save now only persists the editor draft, while "Smart suggest" is the sole AI trigger (preview → Use → Save); remove save-time classification state and dead `AISavedWithSuggestion` strings, sync i18n/README/Skill/site copy, and add regression tests asserting Save makes no model calls.
 
 - Correctness: store timestamps in UTC with fixed nanosecond precision (migrating legacy local-offset rows), make reminder claims atomic across processes, wait for the reminder scheduler before closing the database, and redact the MCP Bearer token from startup logs.
