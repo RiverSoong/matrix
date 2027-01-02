@@ -262,7 +262,6 @@ var zh = map[Key]string{
 	SettingsUpdateLater:            "稍后再说",
 	SettingsUpdateError:            "检查更新失败",
 	SettingsUpdateInstallError:     "更新失败",
-	SettingsUpdateQuarantineHint:   "若 macOS 提示无法打开，请在终端运行：",
 	SettingsUpdateNotes:            "更新说明",
 	SettingsUpdateManualHint:       "请按以下提示完成安装：",
 

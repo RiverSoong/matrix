@@ -326,9 +326,6 @@ func (m *Model) updateDialogBody(c vivaui.C) {
 			if m.updateStage == updateDownloading {
 				vivaui.Progress(c, m.updateProgress)
 			}
-			if m.updateStage == updateInstalling {
-				vivaui.Text(c, m.T(i18n.SettingsUpdateQuarantineHint)).Muted()
-			}
 		case updateFound, updateReady:
 			if rel := m.updateRelease; rel != nil {
 				vivaui.Text(c, m.T(i18n.SettingsUpdateCurrent)+" "+update.CurrentVersion()+" → "+rel.Version).Bold()
@@ -340,7 +337,6 @@ func (m *Model) updateDialogBody(c vivaui.C) {
 			if m.updateStage == updateReady {
 				vivaui.Text(c, m.T(i18n.SettingsUpdateReadyBody)).Muted().MaxLines(2)
 			}
-			m.updateQuarantineNote(c)
 			if m.updateManualMsg != "" {
 				vivaui.Wrap(c, m.updateManualMsg).Color(dangerTextColor())
 			}
@@ -350,14 +346,12 @@ func (m *Model) updateDialogBody(c vivaui.C) {
 			if m.updateManualMsg != "" {
 				vivaui.Wrap(c, m.updateManualMsg)
 			}
-			m.updateQuarantineNote(c)
 		default:
 			vivaui.Wrap(c, m.updateError)
 			if m.updateManualMsg != "" {
 				vivaui.Text(c, m.T(i18n.SettingsUpdateManualHint)).Bold()
 				vivaui.Wrap(c, m.updateManualMsg).Color(dangerTextColor())
 			}
-			m.updateQuarantineNote(c)
 		}
 	})
 }
@@ -373,17 +367,6 @@ func (m *Model) updateDialogTitle() string {
 	default:
 		return ""
 	}
-}
-
-// updateQuarantineNote gives macOS users the exact fallback command before they
-// run into Gatekeeper's "app cannot be opened" warning.
-func (m *Model) updateQuarantineNote(c vivaui.C) {
-	hint := update.InstallHint()
-	if hint == "" {
-		return
-	}
-	vivaui.Text(c, m.T(i18n.SettingsUpdateQuarantineHint)).Muted()
-	vivaui.Wrap(c, hint).Muted()
 }
 
 func (m *Model) updateDialogFooter(c vivaui.C) {

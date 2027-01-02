@@ -310,24 +310,17 @@ func TestVerifyArtifact(t *testing.T) {
 	}
 }
 
-func TestInstallHintAndPendingHint(t *testing.T) {
+func TestPendingHint(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	hint := InstallHint()
-	if runtime.GOOS == "darwin" && !strings.Contains(hint, "sudo xattr -d com.apple.quarantine /Applications/Matrix.app") {
-		t.Fatalf("macOS hint = %q", hint)
-	}
-	if runtime.GOOS != "darwin" && hint != "" {
-		t.Fatalf("unexpected hint on %s: %q", runtime.GOOS, hint)
-	}
 	path := hintFilePath()
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte("sudo xattr -d com.apple.quarantine /Applications/Matrix.app\n"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte("update: failed to replace target\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := TakePendingHint(); !strings.Contains(got, "sudo xattr") {
+	if got := TakePendingHint(); !strings.Contains(got, "failed to replace") {
 		t.Fatalf("pending hint = %q", got)
 	}
 	if got := TakePendingHint(); got != "" {

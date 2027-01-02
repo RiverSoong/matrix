@@ -262,7 +262,6 @@ var en = map[Key]string{
 	SettingsUpdateLater:            "Not now",
 	SettingsUpdateError:            "Update check failed",
 	SettingsUpdateInstallError:     "Installation failed",
-	SettingsUpdateQuarantineHint:   "If macOS blocks the app, run in Terminal:",
 	SettingsUpdateNotes:            "Release notes",
 	SettingsUpdateManualHint:       "Finish the update with these steps:",
 

@@ -195,11 +195,23 @@ func TestUpdateCheckUpToDate(t *testing.T) {
 	waitForUpdateDialog(d, "已是最新版本")
 }
 
+func assertNoQuarantineCommand(t *testing.T, d *pageDriver) {
+	t.Helper()
+	for _, label := range d.driver.Snapshot().Labels {
+		if strings.Contains(label.Value, "sudo xattr") ||
+			strings.Contains(label.Value, "若 macOS 提示无法打开") ||
+			strings.Contains(label.Value, "If macOS blocks the app") {
+			t.Fatalf("update dialog should not show the macOS recovery command, got %q", label.Value)
+		}
+	}
+}
+
 func TestUpdateFoundAndSkip(t *testing.T) {
 	s := newUpdateTestServer(t, "v0.2.0")
 	d, repo, closeRepo := openSettingsAndCheck(t, s)
 	defer closeRepo()
 	waitForUpdateDialog(d, "发现新版本")
+	assertNoQuarantineCommand(t, d)
 	if !d.has("下载并安装") || !d.has("跳过此版本") {
 		t.Fatal("update dialog is missing its actions")
 	}
@@ -219,6 +231,7 @@ func TestUpdateManualCheckFailure(t *testing.T) {
 	d, _, closeRepo := openSettingsAndCheck(t, s)
 	defer closeRepo()
 	waitForUpdateDialog(d, "检查更新失败")
+	assertNoQuarantineCommand(t, d)
 }
 
 func TestUpdateThreeTiersSettings(t *testing.T) {

@@ -264,7 +264,6 @@ const (
 	SettingsUpdateLater
 	SettingsUpdateError
 	SettingsUpdateInstallError
-	SettingsUpdateQuarantineHint
 	SettingsUpdateNotes
 	SettingsUpdateManualHint
 	// Errors.

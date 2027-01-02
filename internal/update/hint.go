@@ -3,26 +3,13 @@ package update
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 )
 
-// hintName holds a manual instruction left behind when an installer helper
-// could not clear a platform protection (such as macOS Gatekeeper quarantine).
+// hintName holds a diagnostic left behind when an installer helper fails to
+// replace the running app. The macOS Gatekeeper fallback command lives only in
+// the README and release notes, never in the app UI.
 const hintName = "update-hint.txt"
-
-// InstallHint returns the manual command a user can run if macOS blocks the
-// newly installed app. It is empty on platforms that need no extra step.
-func InstallHint() string {
-	if runtime.GOOS != "darwin" {
-		return ""
-	}
-	bundle, err := installedBundlePath()
-	if err != nil || bundle == "" {
-		bundle = "/Applications/Matrix.app"
-	}
-	return "sudo xattr -d com.apple.quarantine " + bundle
-}
 
 func hintFilePath() string {
 	home, err := os.UserHomeDir()

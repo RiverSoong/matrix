@@ -81,7 +81,7 @@ func installPlatform(opts InstallOptions, quit func()) error {
 	}
 	// Clear quarantine before the swap too: ditto --noextattr avoids copying
 	// attributes, and this covers any that remain. Failure is non-fatal; the
-	// helper retries on the installed bundle and leaves a manual hint.
+	// helper retries on the installed bundle.
 	_ = exec.Command("xattr", "-dr", "com.apple.quarantine", staged).Run()
 
 	backup := filepath.Join(filepath.Dir(target), ".matrix-update-old-"+fmt.Sprint(os.Getpid()))
@@ -234,9 +234,7 @@ func darwinHelperScript(pid int, target, staged, backup, hint, staging string) s
 	b.WriteString("rm -rf \"$backup\"\n")
 	b.WriteString("if [ -e \"$target\" ]; then mv \"$target\" \"$backup\" || exit 1; fi\n")
 	b.WriteString("if mv \"$staged\" \"$target\"; then\n")
-	b.WriteString("  if ! xattr -dr com.apple.quarantine \"$target\" 2>/dev/null; then\n")
-	fmt.Fprintf(&b, "    if [ -n \"%s\" ]; then printf '%%s\\n' \"sudo xattr -d com.apple.quarantine %s\" > \"$hint\" 2>/dev/null || true; fi\n", shellQuote(hint), shellQuote(target))
-	b.WriteString("  fi\n")
+	b.WriteString("  xattr -dr com.apple.quarantine \"$target\" 2>/dev/null || true\n")
 	b.WriteString("  rm -rf \"$backup\"\n")
 	b.WriteString("  open \"$target\" 2>/dev/null || true\n")
 	b.WriteString("else\n")
