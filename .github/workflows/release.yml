@@ -106,4 +106,23 @@ jobs:
           cat checksums.txt
       - uses: softprops/action-gh-release@v2
         with:
+          # Keep a stable install/recovery section on every release page, and
+          # let GitHub generate the per-release "What's Changed" notes below it.
+          body: |
+            ## macOS: app cannot be opened / 应用打不开
+
+            Release builds are ad-hoc signed. The in-app updater clears `com.apple.quarantine` when possible; if macOS still blocks launch, run this in Terminal (only needed when the app cannot be opened):
+
+            ```bash
+            sudo xattr -d com.apple.quarantine /Applications/Matrix.app
+            ```
+
+            发布包为临时签名，更新器会尝试自动清除隔离属性；若 macOS 仍阻止启动导致应用打不开，请在终端执行（仅软件打不开时需要）：
+
+            ```bash
+            sudo xattr -d com.apple.quarantine /Applications/Matrix.app
+            ```
+
+            Verify downloaded archives against `checksums.txt` (SHA-256). 下载后请用 `checksums.txt` 校验 SHA-256。
+          generate_release_notes: true
           files: dist/*

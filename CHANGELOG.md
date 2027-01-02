@@ -3,6 +3,7 @@
 ## Unreleased
 
 - UI: remove the macOS `sudo xattr -d com.apple.quarantine /Applications/Matrix.app` recovery command from every update dialog and from the installer's `update-hint.txt`; it is only meaningful when the app cannot launch, so it now lives solely in README/SECURITY/release notes.
+- Release: automatically maintain every GitHub Release page with `generate_release_notes` plus a stable bilingual install/recovery section containing the macOS quarantine command and `checksums.txt` verification note.
 
 - MCP: add a separate "Require token for local access" switch (`mcp_local_token`, default off, CLI `--local-token`) so loopback requests need no Bearer token even after a LAN token was generated; non-loopback connections still always require one. Hide the loopback URL in the Settings page and show token controls whenever either local or LAN authentication is enabled. Add `HTTPOptions.RequireLocalToken`, loopback/LAN auth matrix tests, UI/i18n/SECURITY/Skill/README updates.
 
